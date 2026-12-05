@@ -11,6 +11,8 @@
   --paper: #efede6;
   --ink: #1c1c1c;
   --edge-height: 270px;
+  --before-edge: 96px;
+  --after-edge: 80px;
   --footer-height: 768px;
   --content-top: 304px;
   --content-inset: 64px;
@@ -20,8 +22,10 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: var(--footer-height);
-  background: var(--paper);
+  box-sizing: border-box;
+  min-height: calc(var(--footer-height) + var(--before-edge) + var(--after-edge));
+  padding-top: var(--before-edge);
+  background: linear-gradient(var(--ink) 0 var(--before-edge), var(--paper) var(--before-edge));
   color: var(--ink);
   font: 400 16px/1.5 'Geist Pixel', 'Fragment Mono', monospace;
 }
@@ -34,7 +38,7 @@
 }
 
 .portfolio-footer__inner {
-  padding: calc(var(--content-top) - var(--edge-height)) var(--content-inset) 32px;
+  padding: calc(var(--content-top) - var(--edge-height) + var(--after-edge)) var(--content-inset) 32px;
 }
 
 .portfolio-footer__links,
@@ -91,7 +95,7 @@
   width: var(--cat-width);
   height: auto;
   max-width: 100%;
-  top: var(--cat-top);
+  top: calc(var(--cat-top) + var(--before-edge) + var(--after-edge));
   right: var(--cat-right);
   pointer-events: none;
 }
@@ -99,6 +103,8 @@
 @media (max-width: 1199px) {
   .portfolio-footer {
     --edge-height: 240px;
+    --before-edge: 80px;
+    --after-edge: 64px;
     --footer-height: 595px;
     --content-top: 296px;
     --content-inset: 40px;
@@ -115,6 +121,8 @@
 
   .portfolio-footer {
     --edge-height: 212px;
+    --before-edge: 56px;
+    --after-edge: 48px;
     --footer-height: 694px;
     --content-top: 240px;
     --content-inset: 24px;
