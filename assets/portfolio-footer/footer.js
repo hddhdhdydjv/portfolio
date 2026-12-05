@@ -1,3 +1,5 @@
+import { installCatEffects } from './cat-effects.js';
+
 const footer = document.querySelector('.portfolio-footer');
 const edge = footer.querySelector('.portfolio-footer__edge');
 const context = edge.getContext('2d');
@@ -20,12 +22,26 @@ let hadPointerEffect = false;
 let pointer = null;
 const brush = { x: 0, y: 0, strength: 0 };
 const pointerRadius = 144;
+const waveDuration = 640;
+let waves = [];
 
 const clamp = value => Math.max(0, Math.min(1, value));
 const mix = (a, b, weight) => a + (b - a) * weight;
 function seed(x, y) {
   const value = Math.sin(x * 127.1 + y * 311.7 + 18.2) * 43758.5453;
   return value - Math.floor(value);
+}
+
+function waveAt(x, y, pulses) {
+  let displacement = 0;
+  for (const pulse of pulses) {
+    const distance = Math.hypot(x - pulse.x, y - pulse.y);
+    const band = (distance - pulse.front) / 25;
+    if (Math.abs(band) < 2.8) {
+      displacement += Math.cos(band * 1.7) * Math.exp(-band * band) * pulse.strength;
+    }
+  }
+  return Math.max(-1, Math.min(1, displacement));
 }
 
 function drawEdge(progress, time) {
@@ -37,13 +53,18 @@ function drawEdge(progress, time) {
   context.fillRect(0, 0, edgeWidth, edgeHeight);
   context.font = `${cell - 1}px 'Geist Pixel', monospace`;
   context.textBaseline = 'top';
+  const pulses = waves.map(wave => {
+    const age = time - wave.time;
+    return { x: wave.x, y: wave.y, front: age * 0.32, strength: (1 - clamp(age / waveDuration)) ** 2 };
+  });
 
   for (let x = 0, col = 0; x < edgeWidth; x += cell, col++) {
     const rise = clamp((progress - seed(Math.floor(col / 3), 7) * 0.27) / 0.73);
     const eased = 1 - (1 - rise) ** 2;
     const ripple = 1.75 * Math.sin(col * 0.13) + 1.25 * Math.cos(col * 0.30);
     const broken = (seed(Math.floor(col / 3), 4) - 0.5) * 4.3;
-    const boundary = Math.round(mix(edgeHeight / cell + 1, settledEdge / cell, eased) + ripple + broken) * cell;
+    const resting = Math.round(mix(edgeHeight / cell + 1, settledEdge / cell, eased) + ripple + broken) * cell;
+    const boundary = resting + Math.round(waveAt(x + cell / 2, resting, pulses) * cell * 0.55);
     const distanceX = Math.abs(x + cell / 2 - brush.x);
     context.fillStyle = paper;
     context.fillRect(x, boundary, cell, Math.max(0, edgeHeight - boundary));
@@ -55,7 +76,7 @@ function drawEdge(progress, time) {
       const falloff = 1 - clamp(distance / pointerRadius);
       const influence = brush.strength * falloff ** 2;
       const phase = time / 190 + seed(col, row + 85) * Math.PI * 2;
-      const shimmer = influence * Math.sin(phase);
+      const shimmer = influence * Math.sin(phase) * 0.42 + waveAt(x + cell / 2, y + cell / 2, pulses);
       const chance = seed(col, row + 20) + shimmer * 0.28;
       if (y < 0 || y >= edgeHeight) continue;
       if (row < 0 && row >= -3 && chance < 0.32) {
@@ -131,7 +152,8 @@ function update(time) {
 
   const travel = Math.min(innerHeight * 0.55, edgeHeight * 1.4);
   const progress = reduceMotion.matches ? 1 : clamp((innerHeight - bounds.top) / travel);
-  const hasEffect = brush.strength > 0;
+  waves = visible && !reduceMotion.matches ? waves.filter(wave => time - wave.time < waveDuration) : [];
+  const hasEffect = brush.strength > 0 || waves.length > 0;
   if (progress !== lastProgress || (hadPointerEffect && !hasEffect)
       || (hasEffect && time - lastPaint >= 32)) {
     drawEdge(progress, time);
@@ -162,6 +184,14 @@ function refresh() {
 edge.addEventListener('pointermove', event => {
   if (event.pointerType === 'touch' || reduceMotion.matches) return;
   pointer = { x: event.clientX, y: event.clientY };
+  const now = performance.now();
+  const bounds = edge.getBoundingClientRect();
+  const x = pointer.x - bounds.left, y = pointer.y - bounds.top;
+  const previous = waves.at(-1);
+  if (!previous || (now - previous.time > 100 && Math.hypot(x - previous.x, y - previous.y) > 24)) {
+    waves.push({ x, y, time: now });
+    if (waves.length > 4) waves.shift();
+  }
   schedule();
 });
 function clearPointer() {
@@ -178,3 +208,5 @@ document.fonts.ready.then(refresh);
 new ResizeObserver(refresh).observe(main);
 new MutationObserver(refresh).observe(main, { childList: true });
 refresh();
+
+installCatEffects(footer, main);
