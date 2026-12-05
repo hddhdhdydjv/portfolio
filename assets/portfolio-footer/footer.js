@@ -9,7 +9,7 @@ const mobile = matchMedia('(max-width: 809px)');
 const tablet = matchMedia('(max-width: 1199px)');
 const sequence = 'hddhdhdydjv';
 const ink = '#1c1c1c';
-const paper = '#efede6';
+const paper = getComputedStyle(footer).getPropertyValue('--paper').trim();
 
 let sidebars = [];
 let frame = 0;
