@@ -21,10 +21,13 @@ function fit(canvas) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   const ratio = Math.min(devicePixelRatio || 1, 2);
-  canvas.width = Math.round(width * ratio);
-  canvas.height = Math.round(height * ratio);
+  const rasterWidth = Math.round(width * ratio);
+  const rasterHeight = Math.round(height * ratio);
+  if (canvas.width !== rasterWidth) canvas.width = rasterWidth;
+  if (canvas.height !== rasterHeight) canvas.height = rasterHeight;
   const ctx = canvas.getContext('2d');
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, width, height);
   return { ctx, width, height };
 }
 
