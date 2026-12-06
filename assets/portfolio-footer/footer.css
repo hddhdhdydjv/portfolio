@@ -38,6 +38,14 @@
   background: linear-gradient(to bottom, var(--ink) 52%, var(--paper) 72%);
 }
 
+.portfolio-footer__trail {
+  position: absolute;
+  inset: calc(var(--before-edge) + var(--edge-height)) 0 0;
+  width: 100%;
+  height: calc(100% - var(--before-edge) - var(--edge-height));
+  pointer-events: none;
+}
+
 .portfolio-footer__inner {
   padding: calc(var(--content-top) - var(--edge-height) + var(--after-edge)) var(--content-inset) 32px;
 }

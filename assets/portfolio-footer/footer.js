@@ -3,6 +3,15 @@ import { installCatEffects } from './cat-effects.js';
 const footer = document.querySelector('.portfolio-footer');
 const edge = footer.querySelector('.portfolio-footer__edge');
 const context = edge.getContext('2d');
+const trail = document.createElement('canvas');
+trail.className = 'portfolio-footer__trail';
+trail.setAttribute('aria-hidden', 'true');
+edge.after(trail);
+const trailContext = trail.getContext('2d');
+const trailCell = 18;
+const trailDuration = 680;
+const marks = new Map();
+let lastMark = -Infinity;
 const main = document.querySelector('#main');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const mobile = matchMedia('(max-width: 809px)');
@@ -62,7 +71,8 @@ function drawEdge(progress, time) {
   for (let x = 0, col = 0; x < edgeWidth; x += cell, col++) {
     const rise = clamp((progress - seed(Math.floor(col / 3), 7) * 0.27) / 0.73);
     const eased = 1 - (1 - rise) ** 2;
-    const ripple = 1.75 * Math.sin(col * 0.13) + 1.25 * Math.cos(col * 0.30);
+    const ripple = 1.75 * Math.sin(col * 0.13 - (1 - progress) * 2.8)
+      + 1.25 * Math.cos(col * 0.30 + (1 - progress) * 1.6);
     const broken = (seed(Math.floor(col / 3), 4) - 0.5) * 4.3;
     const edgeRow = Math.round(mix(edgeHeight / cell + 1, settledEdge / cell, eased) + ripple + broken);
     const boundary = edgeRow * cell;
@@ -138,7 +148,8 @@ function findSidebars() {
 
 function update(time) {
   frame = 0;
-  const top = footer.getBoundingClientRect().top;
+  const footerBounds = footer.getBoundingClientRect();
+  const top = footerBounds.top;
   for (const { element, bottom } of sidebars) {
     const offset = Math.min(0, top - bottom - 24);
     element.style.setProperty('--footer-sidebar-offset', `${offset}px`);
@@ -157,7 +168,7 @@ function update(time) {
   brush.strength = reduceMotion.matches || !visible ? 0 : mix(brush.strength, hover ? 1 : 0, 0.16);
   if (brush.strength < 0.012) brush.strength = 0;
 
-  const travel = Math.min(innerHeight * 0.55, edgeHeight * 1.4);
+  const travel = Math.max(1, footerBounds.bottom - bounds.top - 1);
   const progress = reduceMotion.matches ? 1 : clamp((innerHeight - bounds.top) / travel);
   waves = visible && !reduceMotion.matches ? waves.filter(wave => time - wave.time < waveDuration) : [];
   const hasEffect = brush.strength > 0 || waves.length > 0;
@@ -168,7 +179,8 @@ function update(time) {
     lastPaint = time;
     hadPointerEffect = hasEffect;
   }
-  if (hover || hasEffect) schedule();
+  const trailActive = marks.size > 0 && paintTrail(time);
+  if (hover || hasEffect || trailActive) schedule();
 }
 
 function schedule() {
@@ -183,10 +195,49 @@ function refresh() {
     edge.width = Math.round(edgeWidth * scale);
     edge.height = Math.round(edgeHeight * scale);
   }
+  trail.width = Math.round(trail.clientWidth * scale);
+  trail.height = Math.round(trail.clientHeight * scale);
+  marks.clear();
+  lastMark = -Infinity;
   findSidebars();
   lastProgress = -1;
   schedule();
 }
+
+function paintTrail(time) {
+  trailContext.setTransform(scale, 0, 0, scale, 0, 0);
+  trailContext.clearRect(0, 0, trail.width / scale, trail.height / scale);
+  trailContext.fillStyle = ink;
+  trailContext.font = "12px 'Geist Pixel', monospace";
+  trailContext.textAlign = 'center';
+  trailContext.textBaseline = 'middle';
+  for (const [key, mark] of marks) {
+    const age = (time - mark.time) / trailDuration;
+    if (age >= 1 || reduceMotion.matches) {
+      marks.delete(key);
+      continue;
+    }
+    trailContext.globalAlpha = 0.4 * (1 - age) ** 1.6;
+    trailContext.fillText(mark.glyph, mark.x, mark.y);
+  }
+  return marks.size > 0;
+}
+
+footer.addEventListener('pointermove', event => {
+  if (!trailContext || reduceMotion.matches || event.pointerType === 'touch') return;
+  const bounds = trail.getBoundingClientRect();
+  const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
+  if (x < 0 || x >= bounds.width || y < 0 || y >= bounds.height) return;
+  const time = performance.now();
+  if (time - lastMark < 28) return;
+  const col = Math.floor(x / trailCell), row = Math.floor(y / trailCell);
+  const key = col + ':' + row;
+  if (marks.has(key)) return;
+  const glyph = sequence[(col + row * 5) % sequence.length];
+  marks.set(key, { x: (col + 0.5) * trailCell, y: (row + 0.5) * trailCell, glyph, time });
+  lastMark = time;
+  schedule();
+}, { passive: true });
 
 edge.addEventListener('pointermove', event => {
   if (event.pointerType === 'touch' || reduceMotion.matches) return;
