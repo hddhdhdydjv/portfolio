@@ -52,7 +52,8 @@ function drawEdge(progress, time) {
   context.fillStyle = ink;
   context.fillRect(0, 0, edgeWidth, edgeHeight);
   context.font = `${cell - 1}px 'Geist Pixel', monospace`;
-  context.textBaseline = 'top';
+  context.textBaseline = 'middle';
+  context.textAlign = 'center';
   const pulses = waves.map(wave => {
     const age = time - wave.time;
     return { x: wave.x, y: wave.y, front: age * 0.32, strength: (1 - clamp(age / waveDuration)) ** 2 };
@@ -63,44 +64,50 @@ function drawEdge(progress, time) {
     const eased = 1 - (1 - rise) ** 2;
     const ripple = 1.75 * Math.sin(col * 0.13) + 1.25 * Math.cos(col * 0.30);
     const broken = (seed(Math.floor(col / 3), 4) - 0.5) * 4.3;
-    const resting = Math.round(mix(edgeHeight / cell + 1, settledEdge / cell, eased) + ripple + broken) * cell;
-    const boundary = resting + Math.round(waveAt(x + cell / 2, resting, pulses) * cell * 0.55);
-    const distanceX = Math.abs(x + cell / 2 - brush.x);
+    const edgeRow = Math.round(mix(edgeHeight / cell + 1, settledEdge / cell, eased) + ripple + broken);
+    const boundary = edgeRow * cell;
+    const centerX = x + cell / 2;
+    const distanceX = Math.abs(centerX - brush.x);
     context.fillStyle = paper;
     context.fillRect(x, boundary, cell, Math.max(0, edgeHeight - boundary));
 
     for (let row = -10; row <= 12; row++) {
-      const y = boundary + row * cell;
-      const distance = distanceX < pointerRadius && brush.strength
-        ? Math.hypot(distanceX, y + cell / 2 - brush.y) : pointerRadius;
-      const falloff = 1 - clamp(distance / pointerRadius);
-      const influence = brush.strength * falloff ** 2;
-      const phase = time / 190 + seed(col, row + 85) * Math.PI * 2;
-      const shimmer = influence * Math.sin(phase) * 0.42 + waveAt(x + cell / 2, y + cell / 2, pulses);
-      const chance = seed(col, row + 20) + shimmer * 0.28;
+      const y = (edgeRow + row) * cell;
       if (y < 0 || y >= edgeHeight) continue;
-      if (row < 0 && row >= -3 && chance < 0.32) {
-        context.fillRect(x, y + Math.round(shimmer * 3), cell, cell);
-        continue;
-      }
-      if (row >= 0 && row <= 2 && chance < 0.24) {
-        context.fillStyle = ink;
-        context.fillRect(x, y + Math.round(shimmer * 3), cell, cell);
-        context.fillStyle = paper;
-        continue;
-      }
-      if (chance >= 0.36 * Math.exp(-Math.abs(row) / 3.6)) continue;
 
-      // Keep a stable set of marks. Their positions dissolve with the scroll.
-      const drift = (1 - eased) * (seed(col, row + 45) - 0.5) * cell * 2;
+      // The wave changes cell states. Their coordinates never come from the pointer.
+      const centerY = y + cell / 2;
+      const distance = distanceX < pointerRadius && brush.strength
+        ? Math.hypot(distanceX, centerY - brush.y) : pointerRadius;
+      const influence = brush.strength * (1 - clamp(distance / pointerRadius)) ** 2;
+      const wave = waveAt(centerX, centerY, pulses);
+      const glow = influence * (0.5 + 0.5 * Math.sin(distance / 23 - time / 220));
+      const chance = seed(col, row + 20);
+      const onDark = row < 0;
+      const mark = onDark ? paper : ink;
+
+      if (row >= -3 && row <= 2
+          && chance < (onDark ? 0.32 : 0.24) + wave * 0.21) {
+        context.fillStyle = mark;
+        context.fillRect(x, y, cell, cell);
+        continue;
+      }
+
+      const density = 0.36 * Math.exp(-Math.abs(row) / 3.6);
+      const opacity = clamp((density + glow * 0.18 + wave * 0.14 - chance) / 0.065);
+      if (!opacity) continue;
+
       const offset = Math.round(eased * 3 * seed(col, row + 68));
-      const morph = Math.round(influence * (1 + Math.sin(phase * 0.73)) * 3);
+      const morph = Math.round((glow + Math.max(0, wave)) * 3);
       const index = (col + (row + 10) * 5 + offset + morph) % sequence.length;
-      context.fillStyle = row < 0 ? paper : ink;
-      context.globalAlpha = (row < 0 ? 0.68 : 0.55) * clamp(1 + shimmer * 0.75);
-      context.fillText(sequence[index], x + 1 + drift + Math.round(shimmer * 2), y + 1);
-      context.globalAlpha = 1;
-      context.fillStyle = paper;
+      context.save();
+      context.beginPath();
+      context.rect(x, y, cell, cell);
+      context.clip();
+      context.fillStyle = mark;
+      context.globalAlpha = (onDark ? 0.68 : 0.55) * opacity;
+      context.fillText(sequence[index], centerX, centerY);
+      context.restore();
     }
   }
 }
