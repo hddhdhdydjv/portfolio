@@ -27,6 +27,9 @@ let edgeWidth = 0;
 let edgeHeight = 0;
 let scale = 1;
 let lastPaint = -Infinity;
+let idleTimer = 0;
+let lastIdleStep = -1;
+const idleInterval = 120;
 let hadPointerEffect = false;
 let pointer = null;
 const brush = { x: 0, y: 0, strength: 0 };
@@ -53,7 +56,7 @@ function waveAt(x, y, pulses) {
   return Math.max(-1, Math.min(1, displacement));
 }
 
-function drawEdge(progress, time) {
+function drawEdge(progress, time, idleStep) {
   if (!context || !edgeWidth || !edgeHeight) return;
   const cell = mobile.matches ? 8 : tablet.matches ? 10 : 12;
   const settledEdge = edgeHeight * (mobile.matches ? 123 / 212 : 0.55);
@@ -96,8 +99,15 @@ function drawEdge(progress, time) {
       const onDark = row < 0;
       const mark = onDark ? paper : ink;
 
-      if (row >= -3 && row <= 2
-          && chance < (onDark ? 0.32 : 0.24) + wave * 0.21) {
+      const pixelThreshold = onDark ? 0.32 : 0.24;
+      const nearThreshold = Math.abs(chance - pixelThreshold) < 0.065;
+      let flicker = 0;
+      if (idleStep >= 0 && nearThreshold && row >= -3 && row <= 2) {
+        const phase = (idleStep + Math.floor(seed(col, row + 119) * 48)) % 48;
+        if (phase < 4) flicker = 0.07;
+        else if (phase >= 24 && phase < 28) flicker = -0.07;
+      }
+      if (row >= -3 && row <= 2 && chance < pixelThreshold + wave * 0.21 + flicker) {
         context.fillStyle = mark;
         context.fillRect(x, y, cell, cell);
         continue;
@@ -148,6 +158,7 @@ function findSidebars() {
 
 function update(time) {
   frame = 0;
+  clearTimeout(idleTimer);
   const footerBounds = footer.getBoundingClientRect();
   const top = footerBounds.top;
   for (const { element, bottom } of sidebars) {
@@ -172,15 +183,19 @@ function update(time) {
   const progress = reduceMotion.matches ? 1 : clamp((innerHeight - bounds.top) / travel);
   waves = visible && !reduceMotion.matches ? waves.filter(wave => time - wave.time < waveDuration) : [];
   const hasEffect = brush.strength > 0 || waves.length > 0;
-  if (progress !== lastProgress || (hadPointerEffect && !hasEffect)
+  const idleActive = visible && !document.hidden && !reduceMotion.matches;
+  const idleStep = idleActive ? Math.floor(time / idleInterval) : -1;
+  if (progress !== lastProgress || idleStep !== lastIdleStep || (hadPointerEffect && !hasEffect)
       || (hasEffect && time - lastPaint >= 32)) {
-    drawEdge(progress, time);
+    drawEdge(progress, time, idleStep);
     lastProgress = progress;
+    lastIdleStep = idleStep;
     lastPaint = time;
     hadPointerEffect = hasEffect;
   }
   const trailActive = marks.size > 0 && paintTrail(time);
   if (hover || hasEffect || trailActive) schedule();
+  else if (idleActive) idleTimer = setTimeout(schedule, idleInterval - time % idleInterval);
 }
 
 function schedule() {
@@ -262,6 +277,7 @@ addEventListener('blur', clearPointer);
 addEventListener('scroll', schedule, { passive: true });
 addEventListener('resize', refresh, { passive: true });
 reduceMotion.addEventListener('change', schedule);
+document.addEventListener('visibilitychange', schedule);
 document.fonts.ready.then(refresh);
 new ResizeObserver(refresh).observe(main);
 new MutationObserver(refresh).observe(main, { childList: true });
