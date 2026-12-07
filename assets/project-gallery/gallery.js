@@ -57,25 +57,33 @@ function writeStory(next, targets) {
   });
   if (reducedMotion.matches) return;
 
-  let prefix = 0;
-  while (prefix < previous.length && previous[prefix] === next[prefix]) prefix++;
-  const eraseTime = (previous.length - prefix) * 14;
-  for (const node of storyNodes) node.data = previous;
   const started = performance.now();
-  let count = prefix;
-  let nextKey = started + eraseTime + (previous ? 115 : 90);
+  const selectionDuration = previous ? 155 : 0;
+  let cleared = !previous;
+  let count = 0;
+  let nextKey = started + selectionDuration + 90;
+  if (previous) {
+    for (const node of storyNodes) node.parentElement.dataset.selected = '';
+    playKey('SelectAll');
+  }
+
   function type(time) {
-    const elapsed = Math.max(0, time - started);
-    if (elapsed < eraseTime) {
-      const text = previous.slice(0, previous.length - Math.floor(elapsed / 14));
-      for (const node of storyNodes) node.data = text;
-    } else if (time >= nextKey && count < next.length) {
+    if (!cleared && time >= started + selectionDuration) {
+      for (const node of storyNodes) {
+        delete node.parentElement.dataset.selected;
+        node.data = '';
+      }
+      cleared = true;
+      nextKey = time + 90;
+      playKey('Backspace');
+    }
+    if (cleared && time >= nextKey && count < next.length) {
       const character = next[count++];
       for (const node of storyNodes) node.data = next.slice(0, count);
       playKey(character);
       nextKey = time + (character === ' ' ? 86 : 53 + Math.random() * 43);
     }
-    if (count < next.length || elapsed < eraseTime) storyFrame = requestAnimationFrame(type);
+    if (!cleared || count < next.length) storyFrame = requestAnimationFrame(type);
   }
   storyFrame = requestAnimationFrame(type);
 }

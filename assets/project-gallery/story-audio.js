@@ -46,11 +46,14 @@ export function playKey(character) {
   const envelope = audio.createGain();
   const now = audio.currentTime;
   source.buffer = noise;
-  source.playbackRate.value = character === ' ' ? 0.84 : 0.93 + Math.random() * 0.16;
+  const selection = character === 'SelectAll';
+  const deletion = character === 'Backspace';
+  source.playbackRate.value = selection ? 1.32 : deletion ? 0.67
+    : character === ' ' ? 0.84 : 0.93 + Math.random() * 0.16;
   filter.type = 'bandpass';
-  filter.frequency.value = 900 + Math.random() * 300;
+  filter.frequency.value = selection ? 1280 : deletion ? 680 : 900 + Math.random() * 300;
   filter.Q.value = 0.7;
-  envelope.gain.setValueAtTime(character === ' ' ? 0.028 : 0.048, now);
+  envelope.gain.setValueAtTime(selection ? 0.026 : deletion ? 0.045 : character === ' ' ? 0.028 : 0.048, now);
   envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
   source.connect(filter).connect(envelope).connect(volume);
   source.start();

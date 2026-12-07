@@ -267,3 +267,11 @@ html[data-home-loop] .loop-project-peek { display: block; }
   .loop-preview-sidebar p { font-size: 48px; }
   .loop-preview-sidebar img { top: 290px; bottom: auto; }
 }
+
+.home-story[data-selected] {
+  background: #ededed;
+  color: #1c1c1c;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.home-story[data-selected]::after { visibility: hidden; }
