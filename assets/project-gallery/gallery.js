@@ -111,12 +111,12 @@ function configure() {
     if (!name) continue;
     link.classList.add('project-gallery__card');
     link.setAttribute('aria-label', name);
-    const caption = link.querySelector('figure [data-framer-name="Bottom Content"]');
+    const caption = link.querySelector('figure');
     if (caption && !caption.querySelector('.project-gallery__arrow')) {
       const arrow = document.createElement('span');
       arrow.className = 'project-gallery__arrow';
       arrow.setAttribute('aria-hidden', 'true');
-      arrow.textContent = '↖';
+      arrow.textContent = '↗';
       caption.append(arrow);
     }
     const image = link.querySelector('figure img');
@@ -169,16 +169,17 @@ function update() {
     const focus = Math.max(0, 1 - Math.max(0, distance - height * 0.15) / Math.max(1, height * 0.75));
     const scale = reducedMotion.matches ? 1 : 0.86 + 0.14 * focus;
     const renderedHeight = height * scale;
-    const extra = Math.max(0, renderedTop + renderedHeight - innerHeight + 20);
     card.style.setProperty('--project-scale', scale);
-    card.style.setProperty('--title-inset', `${Math.min(height / 3, extra)}px`);
     const fromCenter = Math.abs(renderedTop + renderedHeight / 2 - center);
     if (fromCenter < nearest) { nearest = fromCenter; closest = card; }
     renderedTop += renderedHeight;
     virtualTop += nominalHeight;
   }
-  for (const card of cards) {
+  const activeIndex = cards.indexOf(closest);
+  for (const [index, card] of cards.entries()) {
     card.toggleAttribute('data-centered', card === closest);
+    card.toggleAttribute('data-grain-top', index === activeIndex - 1);
+    card.toggleAttribute('data-grain-bottom', index === activeIndex + 1);
   }
   const marker = innerHeight * 0.44;
   const active = ['contact', 'about'].find(id => {
