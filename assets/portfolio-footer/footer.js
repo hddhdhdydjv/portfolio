@@ -59,6 +59,10 @@ function waveAt(x, y, pulses) {
   return Math.max(-1, Math.min(1, displacement));
 }
 
+function lowerEdge(progress, cell) {
+  return mix(settledEdge, edgeHeight + cell * 16, progress);
+}
+
 function drawEdge(progress, time, idleStep) {
   if (!context || !edgeWidth || !edgeHeight) return;
   const cell = mobile.matches ? 8 : tablet.matches ? 10 : 12;
@@ -79,61 +83,70 @@ function drawEdge(progress, time, idleStep) {
     const ripple = 1.75 * Math.sin(col * 0.13 - (1 - progress) * 2.8)
       + 1.25 * Math.cos(col * 0.30 + (1 - progress) * 1.6);
     const broken = (seed(Math.floor(col / 3), 4) - 0.5) * 4.3;
-    const edgeRow = Math.round(mix(edgeHeight / cell + 1, settledEdge / cell, eased) + ripple + broken);
-    const boundary = edgeRow * cell;
+    const noise = ripple + broken;
+    const upperRow = Math.round(settledEdge / cell + noise);
+    const lowerRow = Math.round(lowerEdge(rise, cell) / cell + noise);
     const centerX = x + cell / 2;
     const distanceX = Math.abs(centerX - brush.x);
     context.fillStyle = ink;
-    context.fillRect(x, 0, cell, Math.max(0, boundary));
+    context.fillRect(x, 0, cell, Math.max(0, upperRow * cell));
+    const lowerY = lowerRow * cell;
+    context.fillRect(x, lowerY, cell, Math.max(0, edgeHeight - lowerY));
 
-    for (let row = -10; row <= 12; row++) {
-      const y = (edgeRow + row) * cell;
-      if (y < 0 || y >= edgeHeight) continue;
+    // The fixed lip blends into the page, while the inverted edge travels down.
+    if (lowerRow - upperRow < 7) continue;
+    const paintBoundary = (edgeRow, darkBelow) => {
+      for (let row = -10; row <= 12; row++) {
+        const y = (edgeRow + row) * cell;
+        if (y < 0 || y >= edgeHeight) continue;
 
-      // The wave changes cell states. Their coordinates never come from the pointer.
-      const centerY = y + cell / 2;
-      const distance = distanceX < pointerRadius && brush.strength
-        ? Math.hypot(distanceX, centerY - brush.y) : pointerRadius;
-      const influence = brush.strength * (1 - clamp(distance / pointerRadius)) ** 2;
-      const wave = waveAt(centerX, centerY, pulses);
-      const glow = influence * (0.5 + 0.5 * Math.sin(distance / 23 - time / 220));
-      const chance = seed(col, row + 20);
-      const onDark = row < 0;
-      const mark = onDark ? paper : ink;
+        // The wave changes cell states. Their coordinates never come from the pointer.
+        const centerY = y + cell / 2;
+        const distance = distanceX < pointerRadius && brush.strength
+          ? Math.hypot(distanceX, centerY - brush.y) : pointerRadius;
+        const influence = brush.strength * (1 - clamp(distance / pointerRadius)) ** 2;
+        const wave = waveAt(centerX, centerY, pulses);
+        const glow = influence * (0.5 + 0.5 * Math.sin(distance / 23 - time / 220));
+        const chance = seed(col, row + 20);
+        const onDark = darkBelow ? row >= 0 : row < 0;
+        const mark = onDark ? paper : ink;
 
-      const pixelThreshold = onDark ? 0.32 : 0.24;
-      const nearThreshold = Math.abs(chance - pixelThreshold) < 0.065;
-      let flicker = 0;
-      if (idleStep >= 0 && nearThreshold && row >= -3 && row <= 2) {
-        const phase = (idleStep + Math.floor(seed(col, row + 119) * 48)) % 48;
-        if (phase < 4) flicker = 0.07;
-        else if (phase >= 24 && phase < 28) flicker = -0.07;
-      }
-      if (row >= -3 && row <= 2 && chance < pixelThreshold + wave * 0.21 + flicker) {
-        if (onDark) context.clearRect(x, y, cell, cell);
-        else {
-          context.fillStyle = ink;
-          context.fillRect(x, y, cell, cell);
+        const pixelThreshold = onDark ? 0.32 : 0.24;
+        const nearThreshold = Math.abs(chance - pixelThreshold) < 0.065;
+        let flicker = 0;
+        if (idleStep >= 0 && nearThreshold && row >= -3 && row <= 2) {
+          const phase = (idleStep + Math.floor(seed(col, row + 119) * 48)) % 48;
+          if (phase < 4) flicker = 0.07;
+          else if (phase >= 24 && phase < 28) flicker = -0.07;
         }
-        continue;
+        if (row >= -3 && row <= 2 && chance < pixelThreshold + wave * 0.21 + flicker) {
+          if (onDark) context.clearRect(x, y, cell, cell);
+          else {
+            context.fillStyle = ink;
+            context.fillRect(x, y, cell, cell);
+          }
+          continue;
+        }
+
+        const density = 0.36 * Math.exp(-Math.abs(row) / 3.6);
+        const opacity = clamp((density + glow * 0.18 + wave * 0.14 - chance) / 0.065);
+        if (!opacity) continue;
+
+        const offset = Math.round(eased * 3 * seed(col, row + 68));
+        const morph = Math.round((glow + Math.max(0, wave)) * 3);
+        const index = (col + (row + 10) * 5 + offset + morph) % sequence.length;
+        context.save();
+        context.beginPath();
+        context.rect(x, y, cell, cell);
+        context.clip();
+        context.fillStyle = mark;
+        context.globalAlpha = (onDark ? 0.68 : 0.55) * opacity;
+        context.fillText(sequence[index], centerX, centerY);
+        context.restore();
       }
-
-      const density = 0.36 * Math.exp(-Math.abs(row) / 3.6);
-      const opacity = clamp((density + glow * 0.18 + wave * 0.14 - chance) / 0.065);
-      if (!opacity) continue;
-
-      const offset = Math.round(eased * 3 * seed(col, row + 68));
-      const morph = Math.round((glow + Math.max(0, wave)) * 3);
-      const index = (col + (row + 10) * 5 + offset + morph) % sequence.length;
-      context.save();
-      context.beginPath();
-      context.rect(x, y, cell, cell);
-      context.clip();
-      context.fillStyle = mark;
-      context.globalAlpha = (onDark ? 0.68 : 0.55) * opacity;
-      context.fillText(sequence[index], centerX, centerY);
-      context.restore();
-    }
+    };
+    paintBoundary(upperRow, false);
+    if (lowerRow * cell < edgeHeight + cell * 10) paintBoundary(lowerRow, true);
   }
 }
 
@@ -188,9 +201,10 @@ function update(time) {
 
   const travel = Math.max(1, stageBounds.height - 1);
   const progress = reduceMotion.matches ? 1 : clamp((innerHeight - top) / travel);
-  curtainLine = mix(edgeHeight, settledEdge, 1 - (1 - progress) ** 2);
-  const linksTop = footer.querySelector('.portfolio-footer__links').getBoundingClientRect().top;
-  footer.toggleAttribute('data-links-covered', !reduceMotion.matches && bounds.top + curtainLine + 24 > linksTop);
+  const cell = mobile.matches ? 8 : tablet.matches ? 10 : 12;
+  curtainLine = lowerEdge(progress, cell);
+  const linksBottom = footer.querySelector('.portfolio-footer__links').getBoundingClientRect().bottom;
+  footer.toggleAttribute('data-links-covered', !reduceMotion.matches && bounds.top + curtainLine - 36 < linksBottom);
   waves = visible && !reduceMotion.matches ? waves.filter(wave => time - wave.time < waveDuration) : [];
   const hasEffect = brush.strength > 0 || waves.length > 0;
   const idleActive = visible && !document.hidden && !reduceMotion.matches;
@@ -271,7 +285,7 @@ footer.addEventListener('pointermove', event => {
   if (event.pointerType === 'touch' || reduceMotion.matches) return;
   const bounds = edge.getBoundingClientRect();
   const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
-  if (Math.abs(y - curtainLine) > 130) {
+  if (Math.min(Math.abs(y - settledEdge), Math.abs(y - curtainLine)) > 130) {
     if (pointer) clearPointer();
     return;
   }
