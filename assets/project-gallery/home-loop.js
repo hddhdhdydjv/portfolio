@@ -29,6 +29,12 @@ export function installHomeLoop(root) {
   tail.inert = true;
   stage.after(tail);
 
+  function forwardOffset() {
+    const lead = root.querySelector('.loop-project-peek')?.getBoundingClientRect();
+    if (!lead) return 0;
+    return Math.max(0, lead.bottom - root.getBoundingClientRect().top - innerHeight + 4);
+  }
+
   function updatePreview() {
     const list = root.querySelector('.project-gallery');
     const cards = [...list.querySelectorAll('.project-gallery__card')];
@@ -36,7 +42,7 @@ export function installHomeLoop(root) {
     preview.className = 'loop-project-preview';
     const bounds = list.getBoundingClientRect();
     preview.style.left = `${bounds.left}px`;
-    preview.style.top = `${bounds.top - root.getBoundingClientRect().top}px`;
+    preview.style.top = `${bounds.top - root.getBoundingClientRect().top - forwardOffset()}px`;
     preview.style.width = `${bounds.width}px`;
 
     const teaser = list.querySelector('.loop-project-peek');
@@ -59,7 +65,7 @@ export function installHomeLoop(root) {
       const sidebar = source.cloneNode(true);
       sidebar.classList.add('loop-preview-sidebar');
       sidebar.style.left = `${bounds.left}px`;
-      sidebar.style.top = `${bounds.top - (position ? offset : root.getBoundingClientRect().top)}px`;
+      sidebar.style.top = `${bounds.top - (position ? offset : root.getBoundingClientRect().top) - forwardOffset()}px`;
       sidebar.style.width = `${bounds.width}px`;
       sidebar.style.height = `${bounds.height}px`;
       sidebar.querySelectorAll('[id], [data-framer-appear-id]').forEach(node => {
@@ -93,8 +99,11 @@ export function installHomeLoop(root) {
   }
 
   function moveToStart() {
-    const y = root.getBoundingClientRect().top + scrollY;
-    scrollTo({ top: y, behavior: 'instant' });
+    const first = root.querySelector('.project-gallery__card');
+    const bounds = first?.getBoundingClientRect();
+    const y = bounds ? bounds.top + scrollY - Math.max(0, (innerHeight - bounds.height) / 2)
+      : root.getBoundingClientRect().top + scrollY;
+    scrollTo({ top: Math.max(head.offsetHeight, y), behavior: 'instant' });
   }
 
   let ready = false;
@@ -105,7 +114,7 @@ export function installHomeLoop(root) {
     const period = end - start;
     head.inert = scrollY >= start || scrollY <= 1;
     if (scrollY >= end - 1) {
-      scrollTo({ top: scrollY - period, behavior: 'instant' });
+      scrollTo({ top: scrollY - period + forwardOffset(), behavior: 'instant' });
     } else if (scrollY <= 1) {
       scrollTo({ top: scrollY + period, behavior: 'instant' });
     }

@@ -61,7 +61,7 @@ function waveAt(x, y, pulses) {
 
 function lowerEdge(progress, cell) {
   if (document.documentElement.hasAttribute('data-home-loop')) {
-    return edgeHeight - Math.min(118, edgeHeight * 0.14);
+    return mix(edgeHeight * 0.97, edgeHeight * 0.71, progress);
   }
   return mix(settledEdge, edgeHeight + cell * 16, progress);
 }
@@ -88,7 +88,9 @@ function drawEdge(progress, time, idleStep, target = context) {
       + 1.25 * Math.cos(col * 0.30 + (1 - progress) * 1.6);
     const broken = (seed(Math.floor(col / 3), 4) - 0.5) * 4.3;
     const noise = ripple + broken;
-    const upperRow = Math.round(settledEdge / cell + noise);
+    const upper = document.documentElement.hasAttribute('data-home-loop')
+      ? mix(settledEdge, -cell * 14, progress) : settledEdge;
+    const upperRow = Math.round(upper / cell + noise);
     const lowerRow = Math.round(lowerEdge(rise, cell) / cell + noise);
     const centerX = x + cell / 2;
     const distanceX = Math.abs(centerX - brush.x);
@@ -213,8 +215,8 @@ function update(time) {
   brush.strength = reduceMotion.matches || !visible ? 0 : mix(brush.strength, hover ? 1 : 0, 0.16);
   if (brush.strength < 0.012) brush.strength = 0;
 
-  const travel = Math.max(1, stageBounds.height - 1);
-  const progress = reduceMotion.matches ? 1 : clamp((innerHeight - top) / travel);
+  const travel = Math.max(1, stageBounds.height - (looping ? edgeHeight : 1));
+  const progress = reduceMotion.matches ? 1 : clamp((looping ? -top : innerHeight - top) / travel);
   const cell = mobile.matches ? 8 : tablet.matches ? 10 : 12;
   curtainLine = lowerEdge(progress, cell);
   const linksBottom = footer.querySelector('.portfolio-footer__links').getBoundingClientRect().bottom;

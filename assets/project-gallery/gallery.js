@@ -116,7 +116,7 @@ function configure() {
   column.id = 'home';
   list.id = 'projects';
   list.classList.add('project-gallery');
-  const originals = [...list.querySelectorAll(':scope > a:not([data-project-repeat])')];
+  const originals = [...list.querySelectorAll(':scope > a:not([data-project-repeat]):not(.loop-project-peek)')];
   if (originals.length === 3 && !list.querySelector('[data-project-repeat]')) {
     for (const original of originals) {
       const copy = original.cloneNode(true);
@@ -128,17 +128,26 @@ function configure() {
   if (originals.length && !list.querySelector('.loop-project-peek')) {
     const image = originals.at(-1).querySelector('img');
     if (image) {
-      const teaser = document.createElement('div');
+      const teaser = document.createElement('a');
       teaser.className = 'loop-project-peek';
-      teaser.setAttribute('aria-hidden', 'true');
+      teaser.href = originals.at(-1).href;
+      teaser.setAttribute('aria-label', names.get(originals.at(-1).pathname.split('/').filter(Boolean).at(-1)));
+      const arrow = document.createElement('span');
+      arrow.className = 'project-gallery__arrow';
+      arrow.textContent = '↗';
+      arrow.setAttribute('aria-hidden', 'true');
       const preview = new Image();
       preview.src = image.src;
+      const width = Number(image.getAttribute('width')) || 16;
+      const height = Number(image.getAttribute('height')) || 9;
+      teaser.style.setProperty('--loop-peek-ratio', `${width} / ${height}`);
+      teaser.style.setProperty('--loop-peek-width-factor', width / height);
       preview.alt = '';
-      teaser.append(preview);
+      teaser.append(preview, arrow);
       list.prepend(teaser);
     }
   }
-  for (const link of list.querySelectorAll(':scope > a')) {
+  for (const link of list.querySelectorAll(':scope > a:not(.loop-project-peek)')) {
     const name = names.get(link.pathname.split('/').filter(Boolean).at(-1));
     if (!name) continue;
     link.classList.add('project-gallery__card');
@@ -187,6 +196,11 @@ function update() {
   let nearest = Infinity;
   const cards = [...document.querySelectorAll('.project-gallery__card')];
   const gallery = cards[0]?.parentElement;
+  const leading = gallery?.querySelector('.loop-project-peek');
+  if (leading) {
+    const bounds = leading.getBoundingClientRect();
+    leading.toggleAttribute('data-peek-dimmed', Math.abs(bounds.top + bounds.height / 2 - center) > bounds.height * 0.46);
+  }
   const width = gallery?.clientWidth ?? 0;
   let virtualTop = cards[0]?.getBoundingClientRect().top ?? 0;
   const homeScroll = Math.max(0, -(document.getElementById('main')?.getBoundingClientRect().top ?? 0));
@@ -263,8 +277,7 @@ document.addEventListener('click', event => {
   const behavior = reducedMotion.matches ? 'instant' : 'smooth';
   if (id === 'home') document.getElementById('main').scrollIntoView({ block: 'start', behavior });
   else if (id === 'contact') {
-    const panel = target.querySelector('.portfolio-footer__inner') ?? target;
-    window.scrollTo({ top: panel.getBoundingClientRect().top + scrollY, behavior });
+    window.scrollTo({ top: target.getBoundingClientRect().top + scrollY, behavior });
   }
   else target.scrollIntoView({ block: 'start', behavior });
 }, true);
