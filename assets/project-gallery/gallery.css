@@ -17,7 +17,7 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
 #main .project-gallery__card {
   position: relative;
   display: block;
-  width: min(100%, 77svh);
+  width: 100%;
   height: auto;
   aspect-ratio: 1;
   color: #ededed;
@@ -40,22 +40,31 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
 }
 #main .project-gallery__card figure img { object-fit: cover !important; }
 #main .project-gallery__card[href$="/fan-raise"] figure img,
-#main .project-gallery__card[href$="/fan-raise/"] figure img { object-position: 23% center !important; }
-#main .project-gallery__card figure [data-framer-name="Bottom Content"] { display: none; }
-.project-gallery__title {
+#main .project-gallery__card[href$="/fan-raise/"] figure img { object-position: 15% center !important; }
+#main .project-gallery__card figure [data-framer-name="Bottom Content"] {
   position: absolute;
-  bottom: 12px;
-  left: calc((1 - var(--project-scale, 0.86)) * 100% + 12px);
-  padding: 5px 9px;
-  color: #ededed;
-  background: #1c1c1c;
-  font: 400 14px/1.4 'Geist Pixel', 'Fragment Mono', monospace;
+  inset: auto 0 0;
+  padding: 56px 12px calc(12px + var(--title-inset, 0px)) !important;
   opacity: 0;
-  transition: opacity 130ms ease;
+  translate: 0 6px;
+  pointer-events: none;
+  transition: opacity 170ms ease, translate 170ms ease;
 }
-.project-gallery__card[data-centered] .project-gallery__title,
-.project-gallery__card:focus-visible .project-gallery__title { opacity: 1; }
+#main .project-gallery__card:is([data-centered], :hover, :focus-visible) figure [data-framer-name="Bottom Content"] {
+  opacity: 1;
+  translate: 0;
+  background: linear-gradient(transparent, rgb(28 28 28 / 86%)) !important;
+}
+#main .project-gallery__card figure [data-framer-name="Project Title"] h4 {
+  --framer-text-color: #ededed !important;
+}
 .project-gallery__card:focus-visible { outline: 2px solid #ededed; outline-offset: 2px; }
+
+#main [data-framer-name="Projects Section"] > [data-framer-name="Heading"],
+#main [data-framer-name="User Information"],
+#main [name="Tab 1"][hidden] { display: none !important; }
+#main .framer-WcLDf [data-framer-name="Header"] h1 { min-height: 4em; }
+
 [data-framer-name="Projects Section"] > [data-framer-name="Projects"] :is(a[href="./projects"], a[href="/projects"]) {
   display: none !important;
 }
@@ -95,7 +104,7 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
   .home-about__photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .project-gallery__title { transition: none; }
+  #main .project-gallery__card figure [data-framer-name="Bottom Content"] { transition: none; }
 }
 
 .home-about-slot {
