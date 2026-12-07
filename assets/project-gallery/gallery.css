@@ -20,12 +20,13 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
 #main .project-gallery__card {
   position: relative;
   display: block;
-  width: calc(100% * var(--project-scale, 1));
+  width: calc(100% * var(--project-scale, 0.86));
   height: auto;
   aspect-ratio: var(--project-ratio, 16 / 9);
   color: #ededed;
   text-decoration: none;
 }
+#main .project-gallery__card:first-of-type { --project-scale: 1; }
 #main .project-gallery__card > div {
   position: absolute;
   inset: 0;
@@ -84,10 +85,10 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
   justify-content: space-between;
   padding-inline-end: 28px;
 }
-#main .project-gallery__card figure [data-framer-name="Details"]::after {
-  content: "↖";
+#main .project-gallery__arrow {
   position: absolute;
-  inset: auto 0 0 auto;
+  right: 12px;
+  bottom: calc(12px + var(--title-inset, 0px));
   color: #ededed;
   font: 400 22px/1 system-ui, sans-serif;
 }

@@ -111,6 +111,14 @@ function configure() {
     if (!name) continue;
     link.classList.add('project-gallery__card');
     link.setAttribute('aria-label', name);
+    const caption = link.querySelector('figure [data-framer-name="Bottom Content"]');
+    if (caption && !caption.querySelector('.project-gallery__arrow')) {
+      const arrow = document.createElement('span');
+      arrow.className = 'project-gallery__arrow';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = '↖';
+      caption.append(arrow);
+    }
     const image = link.querySelector('figure img');
     if (image?.width && image?.height && !link.style.getPropertyValue('--project-ratio')) {
       const width = Number(image.getAttribute('width'));
