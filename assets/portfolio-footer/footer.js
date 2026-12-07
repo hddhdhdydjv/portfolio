@@ -60,10 +60,10 @@ function waveAt(x, y, pulses) {
 }
 
 function lowerEdge(progress, cell) {
-  const end = document.documentElement.hasAttribute('data-home-loop')
-    ? edgeHeight - Math.min(154, edgeHeight * 0.18)
-    : edgeHeight + cell * 16;
-  return mix(settledEdge, end, progress);
+  if (document.documentElement.hasAttribute('data-home-loop')) {
+    return edgeHeight - Math.min(118, edgeHeight * 0.14);
+  }
+  return mix(settledEdge, edgeHeight + cell * 16, progress);
 }
 
 function drawEdge(progress, time, idleStep, target = context) {
@@ -192,7 +192,8 @@ function update(time) {
   const top = stageBounds.top;
   const leadingOffset = document.documentElement.hasAttribute('data-home-loop')
     ? Math.max(0, main.getBoundingClientRect().top) : 0;
-  const pinOffset = reduceMotion.matches ? 0 : Math.min(0, innerHeight - edgeHeight - top);
+  const looping = document.documentElement.hasAttribute('data-home-loop');
+  const pinOffset = reduceMotion.matches || looping ? 0 : Math.min(0, innerHeight - edgeHeight - top);
   footer.style.setProperty('--footer-pin-offset', `${pinOffset}px`);
   for (const { element, bottom } of sidebars) {
     const offset = leadingOffset + Math.min(0, top - bottom - 24);
@@ -217,7 +218,7 @@ function update(time) {
   const cell = mobile.matches ? 8 : tablet.matches ? 10 : 12;
   curtainLine = lowerEdge(progress, cell);
   const linksBottom = footer.querySelector('.portfolio-footer__links').getBoundingClientRect().bottom;
-  footer.toggleAttribute('data-links-covered', !reduceMotion.matches && bounds.top + curtainLine - 36 < linksBottom);
+  footer.toggleAttribute('data-links-covered', !looping && !reduceMotion.matches && bounds.top + curtainLine - 36 < linksBottom);
   waves = visible && !reduceMotion.matches ? waves.filter(wave => time - wave.time < waveDuration) : [];
   const hasEffect = brush.strength > 0 || waves.length > 0;
   const idleActive = visible && !document.hidden && !reduceMotion.matches;

@@ -49,12 +49,46 @@ export function installHomeLoop(root) {
       image.className = index ? 'loop-preview-neighbor' : '';
       preview.append(image);
     }
-    const sidebar = document.createElement('div');
-    sidebar.className = 'loop-preview-sidebar';
-    sidebar.innerHTML = `<div class="loop-preview-nav"><span>Projects</span> About &nbsp; Contact</div>
-      <p>I’m Alejandro Arab and I design digital things.</p>
-      <img src="/assets/portfolio-footer/cat-sidebar-source.png" alt="">`;
-    tail.replaceChildren(sidebar, preview);
+    tail.replaceChildren(preview);
+    const source = [...root.querySelectorAll('section.framer-WcLDf')]
+      .find(node => node.getBoundingClientRect().width);
+    if (source) {
+      const bounds = source.getBoundingClientRect();
+      const position = source.closest('[data-footer-sidebar]');
+      const offset = parseFloat(position?.style.getPropertyValue('--footer-sidebar-offset')) || 0;
+      const sidebar = source.cloneNode(true);
+      sidebar.classList.add('loop-preview-sidebar');
+      sidebar.style.left = `${bounds.left}px`;
+      sidebar.style.top = `${bounds.top - (position ? offset : root.getBoundingClientRect().top)}px`;
+      sidebar.style.width = `${bounds.width}px`;
+      sidebar.style.height = `${bounds.height}px`;
+      sidebar.querySelectorAll('[id], [data-framer-appear-id]').forEach(node => {
+        node.removeAttribute('id');
+        node.removeAttribute('data-framer-appear-id');
+        node.style.opacity = '1';
+        node.style.transform = 'none';
+      });
+      const heading = sidebar.querySelector('[data-framer-name="Header"] h1');
+      if (heading) {
+        const text = document.createElement('span');
+        text.className = 'home-story';
+        text.textContent = 'I’m Alejandro Arab and I design digital things.';
+        heading.replaceChildren(text);
+      }
+      sidebar.querySelectorAll('[data-home-anchor]').forEach(link => {
+        if (link.dataset.homeAnchor === 'projects') link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+      const cat = sidebar.querySelector('.framer-2h5yns-container > div');
+      if (cat) {
+        const image = new Image();
+        image.src = '/assets/portfolio-footer/cat-sidebar-source.png';
+        image.alt = '';
+        cat.classList.add('loop-preview-cat');
+        cat.replaceChildren(image);
+      }
+      tail.prepend(sidebar);
+    }
     paintLoopBuffer(duplicate.querySelector('.portfolio-footer__edge'));
   }
 

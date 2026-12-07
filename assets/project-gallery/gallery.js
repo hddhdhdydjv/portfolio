@@ -43,6 +43,7 @@ function writeStory(next, targets) {
         && storyNodes[index]?.parentNode?.parentNode === heading)) return;
   cancelAnimationFrame(storyFrame);
   const previous = storyNodes[0]?.data ?? '';
+  const instant = reducedMotion.matches || !story || next === intro;
   story = next;
   headings = targets;
   storyNodes = headings.map(heading => {
@@ -50,18 +51,18 @@ function writeStory(next, targets) {
     const typed = document.createElement('span');
     typed.className = 'home-story';
     typed.setAttribute('aria-hidden', 'true');
-    const text = document.createTextNode(reducedMotion.matches ? next : previous);
+    const text = document.createTextNode(instant ? next : previous);
     typed.append(text);
     heading.replaceChildren(typed);
     return text;
   });
-  if (reducedMotion.matches) return;
+  if (instant) return;
 
   const started = performance.now();
-  const selectionDuration = previous ? 155 : 0;
+  const selectionDuration = previous ? 135 : 0;
   let cleared = !previous;
   let count = 0;
-  let nextKey = started + selectionDuration + 90;
+  let nextKey = started + selectionDuration + 60;
   if (previous) {
     for (const node of storyNodes) node.parentElement.dataset.selected = '';
     playKey('SelectAll');
@@ -74,14 +75,14 @@ function writeStory(next, targets) {
         node.data = '';
       }
       cleared = true;
-      nextKey = time + 90;
+      nextKey = time + 60;
       playKey('Backspace');
     }
     if (cleared && time >= nextKey && count < next.length) {
       const character = next[count++];
       for (const node of storyNodes) node.data = next.slice(0, count);
       playKey(character);
-      nextKey = time + (character === ' ' ? 86 : 53 + Math.random() * 43);
+      nextKey = time + (character === ' ' ? 54 : 28 + Math.random() * 20);
     }
     if (!cleared || count < next.length) storyFrame = requestAnimationFrame(type);
   }
@@ -262,8 +263,8 @@ document.addEventListener('click', event => {
   const behavior = reducedMotion.matches ? 'instant' : 'smooth';
   if (id === 'home') document.getElementById('main').scrollIntoView({ block: 'start', behavior });
   else if (id === 'contact') {
-    const bottom = target.getBoundingClientRect().bottom + scrollY;
-    window.scrollTo({ top: bottom - innerHeight, behavior });
+    const panel = target.querySelector('.portfolio-footer__inner') ?? target;
+    window.scrollTo({ top: panel.getBoundingClientRect().top + scrollY, behavior });
   }
   else target.scrollIntoView({ block: 'start', behavior });
 }, true);
