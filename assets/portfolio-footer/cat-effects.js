@@ -53,6 +53,7 @@ function animateBlackCat(art) {
   let observer;
   const latest = art.getBoundingClientRect();
   if (latest.top < innerHeight && latest.bottom > 0) return;
+  canvas.style.aspectRatio = `${art.width} / ${art.height}`;
   art.after(canvas);
   art.dataset.revealPending = '';
 

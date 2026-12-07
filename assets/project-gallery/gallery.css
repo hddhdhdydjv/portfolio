@@ -1,0 +1,75 @@
+.framer-1rkjd9u[hidden] { display: none !important; }
+
+.project-gallery {
+  width: 100%;
+  container-type: inline-size;
+  min-width: 0;
+  font: 400 14px/1.4 'Geist Pixel', 'Fragment Mono', monospace;
+  color: #ededed;
+}
+.project-gallery__track {
+  --gallery-card: min(66cqw, 440px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  overflow-x: auto;
+  padding: 4px calc((100% - var(--gallery-card)) / 2);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.project-gallery__track::-webkit-scrollbar { display: none; }
+.project-gallery__card {
+  position: relative;
+  flex: 0 0 var(--gallery-card);
+  min-width: 0;
+  aspect-ratio: 1;
+  color: inherit;
+  text-decoration: none;
+  scroll-snap-align: center;
+}
+.project-gallery__card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(var(--gallery-scale, 0.85));
+}
+.project-gallery__card[href$="/fan-raise"] img,
+.project-gallery__card[href$="/fan-raise/"] img { object-position: 23% center; }
+.project-gallery__card span {
+  position: absolute;
+  inset: auto auto 12px 12px;
+  max-width: calc(100% - 24px);
+  padding: 5px 9px;
+  color: #ededed;
+  background: #1c1c1c;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.project-gallery__card[data-centered] span,
+.project-gallery__card:focus-visible span { opacity: 1; }
+.project-gallery__controls {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+.project-gallery__controls button {
+  min-width: 40px;
+  min-height: 40px;
+  border: 1px solid #474747;
+  background: #1c1c1c;
+  color: #ededed;
+  font: inherit;
+  cursor: pointer;
+}
+.project-gallery__controls button:disabled { opacity: 0.38; cursor: default; }
+.project-gallery :focus-visible { outline: 2px solid #ededed; outline-offset: 2px; }
+
+@media (max-width: 809px) {
+  .project-gallery__track { --gallery-card: 74cqw; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-gallery__card span { transition: none; }
+}

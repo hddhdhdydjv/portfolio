@@ -1,6 +1,7 @@
 import { installCatEffects } from './cat-effects.js';
 
 const footer = document.querySelector('.portfolio-footer');
+const stage = footer.closest('.portfolio-footer-stage');
 const edge = footer.querySelector('.portfolio-footer__edge');
 const context = edge.getContext('2d');
 const trail = document.createElement('canvas');
@@ -25,6 +26,8 @@ let frame = 0;
 let lastProgress = -1;
 let edgeWidth = 0;
 let edgeHeight = 0;
+let settledEdge = 0;
+let curtainLine = 0;
 let scale = 1;
 let lastPaint = -Infinity;
 let idleTimer = 0;
@@ -59,10 +62,9 @@ function waveAt(x, y, pulses) {
 function drawEdge(progress, time, idleStep) {
   if (!context || !edgeWidth || !edgeHeight) return;
   const cell = mobile.matches ? 8 : tablet.matches ? 10 : 12;
-  const settledEdge = edgeHeight * (mobile.matches ? 123 / 212 : 0.55);
+
   context.setTransform(scale, 0, 0, scale, 0, 0);
-  context.fillStyle = ink;
-  context.fillRect(0, 0, edgeWidth, edgeHeight);
+  context.clearRect(0, 0, edgeWidth, edgeHeight);
   context.font = `${cell - 1}px 'Geist Pixel', monospace`;
   context.textBaseline = 'middle';
   context.textAlign = 'center';
@@ -72,7 +74,7 @@ function drawEdge(progress, time, idleStep) {
   });
 
   for (let x = 0, col = 0; x < edgeWidth; x += cell, col++) {
-    const rise = clamp((progress - seed(Math.floor(col / 3), 7) * 0.27) / 0.73);
+    const rise = clamp((progress - seed(Math.floor(col / 3), 7) * 0.055) / 0.945);
     const eased = 1 - (1 - rise) ** 2;
     const ripple = 1.75 * Math.sin(col * 0.13 - (1 - progress) * 2.8)
       + 1.25 * Math.cos(col * 0.30 + (1 - progress) * 1.6);
@@ -81,8 +83,8 @@ function drawEdge(progress, time, idleStep) {
     const boundary = edgeRow * cell;
     const centerX = x + cell / 2;
     const distanceX = Math.abs(centerX - brush.x);
-    context.fillStyle = paper;
-    context.fillRect(x, boundary, cell, Math.max(0, edgeHeight - boundary));
+    context.fillStyle = ink;
+    context.fillRect(x, 0, cell, Math.max(0, boundary));
 
     for (let row = -10; row <= 12; row++) {
       const y = (edgeRow + row) * cell;
@@ -108,8 +110,11 @@ function drawEdge(progress, time, idleStep) {
         else if (phase >= 24 && phase < 28) flicker = -0.07;
       }
       if (row >= -3 && row <= 2 && chance < pixelThreshold + wave * 0.21 + flicker) {
-        context.fillStyle = mark;
-        context.fillRect(x, y, cell, cell);
+        if (onDark) context.clearRect(x, y, cell, cell);
+        else {
+          context.fillStyle = ink;
+          context.fillRect(x, y, cell, cell);
+        }
         continue;
       }
 
@@ -159,14 +164,16 @@ function findSidebars() {
 function update(time) {
   frame = 0;
   clearTimeout(idleTimer);
-  const footerBounds = footer.getBoundingClientRect();
-  const top = footerBounds.top;
+  const stageBounds = stage.getBoundingClientRect();
+  const top = stageBounds.top;
+  const pinOffset = reduceMotion.matches ? 0 : Math.min(0, innerHeight - edgeHeight - top);
+  footer.style.setProperty('--footer-pin-offset', `${pinOffset}px`);
   for (const { element, bottom } of sidebars) {
     const offset = Math.min(0, top - bottom - 24);
     element.style.setProperty('--footer-sidebar-offset', `${offset}px`);
   }
   const bounds = edge.getBoundingClientRect();
-  const visible = bounds.bottom > 0 && bounds.top < innerHeight;
+  const visible = stageBounds.bottom > 0 && top < innerHeight;
   const hover = !reduceMotion.matches && visible && pointer
     && pointer.x >= bounds.left && pointer.x < bounds.right
     && pointer.y >= bounds.top && pointer.y < bounds.bottom;
@@ -179,8 +186,11 @@ function update(time) {
   brush.strength = reduceMotion.matches || !visible ? 0 : mix(brush.strength, hover ? 1 : 0, 0.16);
   if (brush.strength < 0.012) brush.strength = 0;
 
-  const travel = Math.max(1, footerBounds.bottom - bounds.top - 1);
-  const progress = reduceMotion.matches ? 1 : clamp((innerHeight - bounds.top) / travel);
+  const travel = Math.max(1, stageBounds.height - 1);
+  const progress = reduceMotion.matches ? 1 : clamp((innerHeight - top) / travel);
+  curtainLine = mix(edgeHeight, settledEdge, 1 - (1 - progress) ** 2);
+  const linksTop = footer.querySelector('.portfolio-footer__links').getBoundingClientRect().top;
+  footer.toggleAttribute('data-links-covered', !reduceMotion.matches && bounds.top + curtainLine + 24 > linksTop);
   waves = visible && !reduceMotion.matches ? waves.filter(wave => time - wave.time < waveDuration) : [];
   const hasEffect = brush.strength > 0 || waves.length > 0;
   const idleActive = visible && !document.hidden && !reduceMotion.matches;
@@ -205,6 +215,9 @@ function schedule() {
 function refresh() {
   edgeWidth = edge.clientWidth;
   edgeHeight = edge.clientHeight;
+  const style = getComputedStyle(footer);
+  settledEdge = parseFloat(style.getPropertyValue('--before-edge'))
+    + parseFloat(style.getPropertyValue('--edge-height')) * (mobile.matches ? 123 / 212 : 0.55);
   scale = Math.min(devicePixelRatio || 1, 2);
   if (context && edgeWidth && edgeHeight) {
     edge.width = Math.round(edgeWidth * scale);
@@ -254,12 +267,16 @@ footer.addEventListener('pointermove', event => {
   schedule();
 }, { passive: true });
 
-edge.addEventListener('pointermove', event => {
+footer.addEventListener('pointermove', event => {
   if (event.pointerType === 'touch' || reduceMotion.matches) return;
+  const bounds = edge.getBoundingClientRect();
+  const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
+  if (Math.abs(y - curtainLine) > 130) {
+    if (pointer) clearPointer();
+    return;
+  }
   pointer = { x: event.clientX, y: event.clientY };
   const now = performance.now();
-  const bounds = edge.getBoundingClientRect();
-  const x = pointer.x - bounds.left, y = pointer.y - bounds.top;
   const previous = waves.at(-1);
   if (!previous || (now - previous.time > 100 && Math.hypot(x - previous.x, y - previous.y) > 24)) {
     waves.push({ x, y, time: now });
@@ -271,16 +288,22 @@ function clearPointer() {
   pointer = null;
   schedule();
 }
-edge.addEventListener('pointerleave', clearPointer);
-edge.addEventListener('pointercancel', clearPointer);
+footer.addEventListener('pointerleave', clearPointer);
+footer.addEventListener('pointercancel', clearPointer);
+footer.addEventListener('focusin', () => {
+  if (footer.hasAttribute('data-links-covered')) stage.scrollIntoView({ block: 'end' });
+});
 addEventListener('blur', clearPointer);
 addEventListener('scroll', schedule, { passive: true });
 addEventListener('resize', refresh, { passive: true });
 reduceMotion.addEventListener('change', schedule);
 document.addEventListener('visibilitychange', schedule);
 document.fonts.ready.then(refresh);
-new ResizeObserver(refresh).observe(main);
+const resize = new ResizeObserver(refresh);
+resize.observe(main);
+resize.observe(footer);
 new MutationObserver(refresh).observe(main, { childList: true });
+if (context) stage.dataset.revealReady = '';
 refresh();
 
 installCatEffects(footer, main);
