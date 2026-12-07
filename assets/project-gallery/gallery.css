@@ -189,3 +189,81 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
 @media (max-width: 809px) {
   #contact.portfolio-footer-stage { margin-block-start: 56px; }
 }
+
+.story-sound {
+  position: fixed;
+  inset: auto 12px 12px auto;
+  z-index: 12;
+  padding: 7px 10px;
+  border: 1px solid #5b5b5b;
+  border-radius: 4px;
+  color: #ededed;
+  background: #1c1c1c;
+  font: 400 12px/1 'Geist Pixel', 'Fragment Mono', monospace;
+  cursor: pointer;
+}
+.story-sound:focus-visible { outline: 2px solid #ededed; outline-offset: 3px; }
+
+html[data-home-loop] { overscroll-behavior-y: none; }
+.loop-project-peek {
+  display: none;
+  position: relative;
+  width: 86%;
+  height: clamp(64px, 14svh, 150px);
+  flex: none;
+  overflow: hidden;
+}
+html[data-home-loop] .loop-project-peek { display: block; }
+.loop-project-peek img {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  display: block;
+}
+.loop-project-peek::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url('./film-grain.png') repeat;
+}
+.loop-footer-buffer,
+.loop-home-buffer {
+  position: relative;
+  height: 100svh;
+  overflow: clip;
+  overflow-anchor: none;
+  background: #1c1c1c;
+}
+.loop-home-buffer { height: calc(100svh + 2px); }
+.loop-footer-buffer[data-reveal-ready]::before { display: none; }
+.loop-footer-buffer[data-reveal-ready] .portfolio-footer {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+}
+.loop-project-preview { position: absolute; }
+.loop-project-preview > img { display: block; width: 100%; }
+.loop-project-preview .loop-project-peek { margin-inline-start: auto; }
+.loop-project-preview > .loop-preview-neighbor {
+  width: 86%;
+  margin-inline-start: auto;
+  filter: brightness(.46);
+}
+.loop-preview-sidebar {
+  position: absolute;
+  inset: 48px auto 64px 48px;
+  width: 328px;
+  color: #ededed;
+  font: 400 18px/1.35 'Geist Pixel', 'Fragment Mono', monospace;
+}
+.loop-preview-nav span { border-radius: 999px; background: #474747; padding: 3px 8px; }
+.loop-preview-sidebar p {
+  margin-block-start: 36px;
+  font: 400 64px/1 'PP Mondwest Regular', Georgia, serif;
+}
+.loop-preview-sidebar img { position: absolute; bottom: 42px; width: 143px; }
+@media (max-width: 809px) {
+  .loop-preview-sidebar { inset: 80px 16px 0; width: auto; }
+  .loop-preview-sidebar p { font-size: 48px; }
+  .loop-preview-sidebar img { top: 290px; bottom: auto; }
+}

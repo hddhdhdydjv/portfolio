@@ -60,10 +60,14 @@ function waveAt(x, y, pulses) {
 }
 
 function lowerEdge(progress, cell) {
-  return mix(settledEdge, edgeHeight + cell * 16, progress);
+  const end = document.documentElement.hasAttribute('data-home-loop')
+    ? edgeHeight - Math.min(154, edgeHeight * 0.18)
+    : edgeHeight + cell * 16;
+  return mix(settledEdge, end, progress);
 }
 
-function drawEdge(progress, time, idleStep) {
+function drawEdge(progress, time, idleStep, target = context) {
+  const context = target;
   if (!context || !edgeWidth || !edgeHeight) return;
   const cell = mobile.matches ? 8 : tablet.matches ? 10 : 12;
 
@@ -150,6 +154,13 @@ function drawEdge(progress, time, idleStep) {
   }
 }
 
+export function paintLoopBuffer(buffer) {
+  if (!edgeWidth || !edgeHeight) return;
+  buffer.width = Math.round(edgeWidth * scale);
+  buffer.height = Math.round(edgeHeight * scale);
+  drawEdge(1, 0, -1, buffer.getContext('2d'));
+}
+
 function findSidebars() {
   const fixed = new Set();
   if (!mobile.matches) {
@@ -179,10 +190,12 @@ function update(time) {
   clearTimeout(idleTimer);
   const stageBounds = stage.getBoundingClientRect();
   const top = stageBounds.top;
+  const leadingOffset = document.documentElement.hasAttribute('data-home-loop')
+    ? Math.max(0, main.getBoundingClientRect().top) : 0;
   const pinOffset = reduceMotion.matches ? 0 : Math.min(0, innerHeight - edgeHeight - top);
   footer.style.setProperty('--footer-pin-offset', `${pinOffset}px`);
   for (const { element, bottom } of sidebars) {
-    const offset = Math.min(0, top - bottom - 24);
+    const offset = leadingOffset + Math.min(0, top - bottom - 24);
     element.style.setProperty('--footer-sidebar-offset', `${offset}px`);
   }
   const bounds = edge.getBoundingClientRect();

@@ -1,3 +1,5 @@
+import { playKey } from './story-audio.js';
+import { installHomeLoop } from './home-loop.js';
 const mobileNav = document.createElement('nav');
 mobileNav.className = 'home-anchor-nav';
 mobileNav.setAttribute('aria-label', 'On this page');
@@ -57,14 +59,22 @@ function writeStory(next, targets) {
 
   let prefix = 0;
   while (prefix < previous.length && previous[prefix] === next[prefix]) prefix++;
-  const eraseTime = (previous.length - prefix) * 11;
+  const eraseTime = (previous.length - prefix) * 14;
+  for (const node of storyNodes) node.data = previous;
   const started = performance.now();
+  let count = prefix;
+  let nextKey = started + eraseTime + (previous ? 115 : 90);
   function type(time) {
     const elapsed = Math.max(0, time - started);
-    const count = Math.min(next.length, prefix + Math.floor(Math.max(0, elapsed - eraseTime) / 30));
-    const text = elapsed < eraseTime
-      ? previous.slice(0, previous.length - Math.floor(elapsed / 11)) : next.slice(0, count);
-    for (const node of storyNodes) node.data = text;
+    if (elapsed < eraseTime) {
+      const text = previous.slice(0, previous.length - Math.floor(elapsed / 14));
+      for (const node of storyNodes) node.data = text;
+    } else if (time >= nextKey && count < next.length) {
+      const character = next[count++];
+      for (const node of storyNodes) node.data = next.slice(0, count);
+      playKey(character);
+      nextKey = time + (character === ' ' ? 86 : 53 + Math.random() * 43);
+    }
     if (count < next.length || elapsed < eraseTime) storyFrame = requestAnimationFrame(type);
   }
   storyFrame = requestAnimationFrame(type);
@@ -104,6 +114,19 @@ function configure() {
       copy.dataset.projectRepeat = '';
       copy.querySelector('img')?.setAttribute('loading', 'lazy');
       list.append(copy);
+    }
+  }
+  if (originals.length && !list.querySelector('.loop-project-peek')) {
+    const image = originals.at(-1).querySelector('img');
+    if (image) {
+      const teaser = document.createElement('div');
+      teaser.className = 'loop-project-peek';
+      teaser.setAttribute('aria-hidden', 'true');
+      const preview = new Image();
+      preview.src = image.src;
+      preview.alt = '';
+      teaser.append(preview);
+      list.prepend(teaser);
     }
   }
   for (const link of list.querySelectorAll(':scope > a')) {
@@ -156,7 +179,8 @@ function update() {
   const cards = [...document.querySelectorAll('.project-gallery__card')];
   const gallery = cards[0]?.parentElement;
   const width = gallery?.clientWidth ?? 0;
-  let virtualTop = gallery?.getBoundingClientRect().top ?? 0;
+  let virtualTop = cards[0]?.getBoundingClientRect().top ?? 0;
+  const homeScroll = Math.max(0, -(document.getElementById('main')?.getBoundingClientRect().top ?? 0));
   let renderedTop = virtualTop;
   for (const [index, card] of cards.entries()) {
     const image = card.querySelector('figure img');
@@ -164,7 +188,7 @@ function update() {
     const height = width * ratio;
     const nominalHeight = height * 0.92;
     const offset = virtualTop + nominalHeight / 2 - center;
-    const distance = index === 0 ? Math.max(0, -offset) * Math.min(1, scrollY / 120)
+    const distance = index === 0 ? Math.max(0, -offset) * Math.min(1, homeScroll / 120)
       : index === cards.length - 1 ? Math.max(0, offset) : Math.abs(offset);
     const focus = Math.max(0, 1 - Math.max(0, distance - height * 0.15) / Math.max(1, height * 0.75));
     const scale = reducedMotion.matches ? 1 : 0.86 + 0.14 * focus;
@@ -228,11 +252,15 @@ document.addEventListener('click', event => {
   const hash = '#' + id;
   if (location.hash !== hash) history.pushState(null, '', hash);
   const behavior = reducedMotion.matches ? 'instant' : 'smooth';
-  if (id === 'home') window.scrollTo({ top: 0, behavior });
-  else if (id === 'contact') window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
+  if (id === 'home') document.getElementById('main').scrollIntoView({ block: 'start', behavior });
+  else if (id === 'contact') {
+    const bottom = target.getBoundingClientRect().bottom + scrollY;
+    window.scrollTo({ top: bottom - innerHeight, behavior });
+  }
   else target.scrollIntoView({ block: 'start', behavior });
 }, true);
 refresh();
+installHomeLoop(root);
 if (location.hash) {
   requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
 }
