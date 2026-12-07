@@ -175,11 +175,8 @@ function update() {
     renderedTop += renderedHeight;
     virtualTop += nominalHeight;
   }
-  const activeIndex = cards.indexOf(closest);
-  for (const [index, card] of cards.entries()) {
+  for (const card of cards) {
     card.toggleAttribute('data-centered', card === closest);
-    card.toggleAttribute('data-grain-top', index === activeIndex - 1);
-    card.toggleAttribute('data-grain-bottom', index === activeIndex + 1);
   }
   const marker = innerHeight * 0.44;
   const active = ['contact', 'about'].find(id => {

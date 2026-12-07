@@ -44,35 +44,13 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
   object-fit: contain !important;
   object-position: center !important;
 }
-#main .project-gallery__card[data-grain-top] figure [data-framer-background-image-wrapper] {
-  --grain-image: url('./grain-top.png');
-  --grain-edge: top;
-  --grain-fill: bottom;
-}
-#main .project-gallery__card[data-grain-bottom] figure [data-framer-background-image-wrapper] {
-  --grain-image: url('./grain-bottom.png');
-  --grain-edge: bottom;
-  --grain-fill: top;
-}
-#main .project-gallery__card:is([data-grain-top], [data-grain-bottom]) figure [data-framer-background-image-wrapper] {
-  mask:
-    var(--grain-image) left var(--grain-edge) / 144px 16px repeat-x,
-    linear-gradient(#000, #000) center var(--grain-fill) / 100% calc(100% - 15px) no-repeat;
-  animation: project-edge-grain 1.6s steps(16) infinite;
-}
-@keyframes project-edge-grain {
-  to { mask-position: 144px var(--grain-edge), center var(--grain-fill); }
-}
-#main .project-gallery__card figure [data-framer-background-image-wrapper]::after {
+#main .project-gallery__card:is(:has(+ [data-centered]), [data-centered] + .project-gallery__card)
+  figure [data-framer-background-image-wrapper]::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: rgb(0 0 0 / 20%);
-  transition: opacity 220ms ease;
-}
-#main .project-gallery__card:is([data-centered], :focus-visible) figure [data-framer-background-image-wrapper]::after {
-  opacity: 0;
+  background: url('./film-grain.png') 0 0 / 128px 128px repeat;
 }
 #main .project-gallery__card figure [data-framer-name="Bottom Content"],
 #main .project-gallery__card .framer-nrc3bn-container { display: none !important; }
@@ -145,7 +123,6 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
 }
 @media (prefers-reduced-motion: reduce) {
   #main .project-gallery__arrow { transition: none; }
-  #main .project-gallery__card:is([data-grain-top], [data-grain-bottom]) figure [data-framer-background-image-wrapper] { animation: none; }
 }
 
 .home-about-slot {
@@ -211,7 +188,4 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
 }
 @media (max-width: 809px) {
   #contact.portfolio-footer-stage { margin-block-start: 56px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #main .project-gallery__card figure [data-framer-background-image-wrapper]::after { transition: none; }
 }
