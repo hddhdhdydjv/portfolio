@@ -146,12 +146,28 @@ function update() {
   let closest;
   let nearest = Infinity;
   const cards = [...document.querySelectorAll('.project-gallery__card')];
-  for (const card of cards) {
-    const bounds = card.getBoundingClientRect();
-    const extra = Math.max(0, bounds.bottom - innerHeight + 20);
-    card.style.setProperty('--title-inset', `${Math.min(bounds.height / 3, extra)}px`);
-    const distance = Math.abs(bounds.top + bounds.height / 2 - center);
-    if (distance < nearest) { nearest = distance; closest = card; }
+  const gallery = cards[0]?.parentElement;
+  const width = gallery?.clientWidth ?? 0;
+  let virtualTop = gallery?.getBoundingClientRect().top ?? 0;
+  let renderedTop = virtualTop;
+  for (const [index, card] of cards.entries()) {
+    const image = card.querySelector('figure img');
+    const ratio = (Number(image?.getAttribute('height')) || 9) / (Number(image?.getAttribute('width')) || 16);
+    const height = width * ratio;
+    const nominalHeight = height * 0.92;
+    const offset = virtualTop + nominalHeight / 2 - center;
+    const distance = index === 0 ? Math.max(0, -offset) * Math.min(1, scrollY / 120)
+      : index === cards.length - 1 ? Math.max(0, offset) : Math.abs(offset);
+    const focus = Math.max(0, 1 - Math.max(0, distance - height * 0.15) / Math.max(1, height * 0.75));
+    const scale = reducedMotion.matches ? 1 : 0.86 + 0.14 * focus;
+    const renderedHeight = height * scale;
+    const extra = Math.max(0, renderedTop + renderedHeight - innerHeight + 20);
+    card.style.setProperty('--project-scale', scale);
+    card.style.setProperty('--title-inset', `${Math.min(height / 3, extra)}px`);
+    const fromCenter = Math.abs(renderedTop + renderedHeight / 2 - center);
+    if (fromCenter < nearest) { nearest = fromCenter; closest = card; }
+    renderedTop += renderedHeight;
+    virtualTop += nominalHeight;
   }
   for (const card of cards) {
     card.toggleAttribute('data-centered', card === closest);
@@ -179,11 +195,7 @@ function fitGallery() {
   const gallery = document.querySelector('.project-gallery');
   if (!gallery) return;
   const column = gallery.parentElement.getBoundingClientRect();
-  const sidebar = innerWidth >= 810
-    ? [...document.querySelectorAll('#main section.framer-WcLDf')]
-      .find(node => node.getBoundingClientRect().width)
-    : null;
-  const left = sidebar?.getBoundingClientRect().right ?? 0;
+  const left = innerWidth >= 810 ? column.left : 0;
   const right = document.documentElement.clientWidth;
   gallery.style.setProperty('--gallery-left', `${Math.max(0, column.left - left)}px`);
   gallery.style.setProperty('--gallery-right', `${Math.max(0, right - column.right)}px`);
