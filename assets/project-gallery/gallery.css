@@ -9,7 +9,9 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
 
 #main .project-gallery {
   display: flex;
-  width: 100%;
+  width: calc(100% + var(--gallery-left, 0px) + var(--gallery-right, 0px));
+  max-width: none;
+  margin-inline: calc(-1 * var(--gallery-left, 0px)) calc(-1 * var(--gallery-right, 0px));
   flex-direction: column;
   align-items: flex-end;
   gap: 0;
@@ -18,7 +20,7 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
 #main .project-gallery__card {
   position: relative;
   display: block;
-  width: calc(100% * var(--project-scale, 1));
+  width: 100%;
   height: auto;
   aspect-ratio: var(--project-ratio, 16 / 9);
   color: #ededed;
@@ -37,7 +39,13 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
   border-radius: 0 !important;
   overflow: hidden;
 }
-#main .project-gallery__card figure img { object-fit: contain !important; object-position: center !important; }
+#main .project-gallery__card figure img {
+  object-fit: contain !important;
+  object-position: center !important;
+  opacity: 0.54;
+  transition: opacity 360ms ease;
+}
+#main .project-gallery__card:is([data-centered], :focus-visible) figure img { opacity: 1; }
 #main .project-gallery__card figure [data-framer-name="Bottom Content"] {
   position: absolute;
   inset: auto 0 0;
@@ -47,7 +55,7 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
   pointer-events: none;
   transition: opacity 170ms ease, translate 170ms ease;
 }
-#main .project-gallery__card:is([data-centered], :hover, :focus-visible) figure [data-framer-name="Bottom Content"] {
+#main .project-gallery__card:is([data-centered], :focus-visible) figure [data-framer-name="Bottom Content"] {
   opacity: 1;
   translate: 0;
   background: linear-gradient(transparent, rgb(28 28 28 / 86%)) !important;
@@ -55,6 +63,17 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
 #main .project-gallery__card figure [data-framer-name="Project Title"] h4 {
   --framer-text-color: #ededed !important;
 }
+#main .project-gallery__card figure [data-framer-name="Details"] {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+#main .project-gallery__card figure [data-framer-name="Details"]::after {
+  content: "↗";
+  color: #ededed;
+  font: 400 22px/1 system-ui, sans-serif;
+}
+
 .project-gallery__card:focus-visible { outline: 2px solid #ededed; outline-offset: 2px; }
 
 #main [data-framer-name="Projects Section"] > [data-framer-name="Heading"],
@@ -101,6 +120,7 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
   .home-about__photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
+  #main .project-gallery__card figure img,
   #main .project-gallery__card figure [data-framer-name="Bottom Content"] { transition: none; }
 }
 

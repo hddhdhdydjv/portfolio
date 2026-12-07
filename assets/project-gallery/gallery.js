@@ -146,28 +146,12 @@ function update() {
   let closest;
   let nearest = Infinity;
   const cards = [...document.querySelectorAll('.project-gallery__card')];
-  const gallery = document.querySelector('.project-gallery');
-  const fullWidth = gallery?.clientWidth ?? 0;
-  const start = gallery?.getBoundingClientRect().top ?? 0;
-  let cursor = start;
-  for (const [index, card] of cards.entries()) {
+  for (const card of cards) {
     const bounds = card.getBoundingClientRect();
-    const width = Number(card.querySelector('figure img')?.getAttribute('width')) || 16;
-    const height = Number(card.querySelector('figure img')?.getAttribute('height')) || 9;
-    const baseHeight = fullWidth * height / width;
-    const nominalHeight = baseHeight * 0.91;
-    const offset = cursor + nominalHeight / 2 - center;
-    const distance = index === 0
-      ? Math.max(0, -offset) * Math.min(1, scrollY / 120)
-      : index === cards.length - 1 ? Math.max(0, offset) : Math.abs(offset);
-    const focus = Math.max(0, 1 - distance / (baseHeight * 0.85));
-    const scale = reducedMotion.matches ? 1 : 0.86 + 0.14 * focus;
-    card.style.setProperty('--project-scale', scale);
-    const extra = Math.max(0, bounds.top + baseHeight * scale - innerHeight + 20);
-    card.style.setProperty('--title-inset', `${Math.min(baseHeight / 3, extra)}px`);
-    const fromCenter = Math.abs(bounds.top + bounds.height / 2 - center);
-    if (fromCenter < nearest) { nearest = fromCenter; closest = card; }
-    cursor += nominalHeight;
+    const extra = Math.max(0, bounds.bottom - innerHeight + 20);
+    card.style.setProperty('--title-inset', `${Math.min(bounds.height / 3, extra)}px`);
+    const distance = Math.abs(bounds.top + bounds.height / 2 - center);
+    if (distance < nearest) { nearest = distance; closest = card; }
   }
   for (const card of cards) {
     card.toggleAttribute('data-centered', card === closest);
@@ -191,14 +175,29 @@ function schedule() {
   if (!frame) frame = requestAnimationFrame(update);
 }
 
+function fitGallery() {
+  const gallery = document.querySelector('.project-gallery');
+  if (!gallery) return;
+  const column = gallery.parentElement.getBoundingClientRect();
+  const sidebar = innerWidth >= 810
+    ? [...document.querySelectorAll('#main section.framer-WcLDf')]
+      .find(node => node.getBoundingClientRect().width)
+    : null;
+  const left = sidebar?.getBoundingClientRect().right ?? 0;
+  const right = document.documentElement.clientWidth;
+  gallery.style.setProperty('--gallery-left', `${Math.max(0, column.left - left)}px`);
+  gallery.style.setProperty('--gallery-right', `${Math.max(0, right - column.right)}px`);
+}
+
 function refresh() {
   configure();
+  fitGallery();
   schedule();
 }
 const root = document.getElementById('main');
 new MutationObserver(refresh).observe(root, { childList: true, subtree: true });
 window.addEventListener('scroll', schedule, { passive: true });
-window.addEventListener('resize', schedule, { passive: true });
+window.addEventListener('resize', refresh, { passive: true });
 reducedMotion.addEventListener('change', () => { story = ''; schedule(); });
 document.addEventListener('click', event => {
   const link = event.target.closest('[data-home-anchor]');
