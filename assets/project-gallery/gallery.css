@@ -12,14 +12,15 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
   width: 100%;
   flex-direction: column;
   align-items: flex-end;
-  gap: clamp(6px, 1.1vw, 16px);
+  gap: 0;
+  overflow-anchor: none;
 }
 #main .project-gallery__card {
   position: relative;
   display: block;
-  width: 100%;
+  width: calc(100% * var(--project-scale, 1));
   height: auto;
-  aspect-ratio: 1;
+  aspect-ratio: var(--project-ratio, 16 / 9);
   color: #ededed;
   text-decoration: none;
 }
@@ -28,19 +29,15 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
   inset: 0;
   width: 100%;
   height: 100%;
-  scale: var(--project-scale, 0.86);
-  transform-origin: right center;
 }
 #main .project-gallery__card figure {
   width: 100%;
   height: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: inherit;
   border-radius: 0 !important;
   overflow: hidden;
 }
-#main .project-gallery__card figure img { object-fit: cover !important; }
-#main .project-gallery__card[href$="/fan-raise"] figure img,
-#main .project-gallery__card[href$="/fan-raise/"] figure img { object-position: 15% center !important; }
+#main .project-gallery__card figure img { object-fit: contain !important; object-position: center !important; }
 #main .project-gallery__card figure [data-framer-name="Bottom Content"] {
   position: absolute;
   inset: auto 0 0;
@@ -137,4 +134,29 @@ a[data-home-anchor][name="Tab 1"][aria-current="location"] {
     text-decoration: none;
   }
   .home-anchor-nav a[aria-current="location"] { background: #474747; }
+}
+
+.home-story::after {
+  content: "";
+  display: inline-block;
+  width: 0.055em;
+  height: 0.77em;
+  margin-inline-start: 0.09em;
+  vertical-align: -0.025em;
+  background: currentColor;
+  animation: sidebar-caret 1.15s step-end infinite;
+}
+@keyframes sidebar-caret { 55% { opacity: 0; } }
+
+[data-home-reveal] {
+  transition: opacity 680ms ease, translate 680ms cubic-bezier(.2,.72,.24,1);
+}
+[data-home-reveal="pending"]:not(:focus-within) {
+  opacity: 0;
+  translate: 0 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-story::after { animation: none; }
+  [data-home-reveal] { transition: none; }
+  [data-home-reveal="pending"] { opacity: 1 !important; translate: none !important; }
 }

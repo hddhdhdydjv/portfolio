@@ -38,25 +38,57 @@ const intro = 'I’m Alejandro Arab and I design digital things.';
 function writeStory(next, targets) {
   if (next === story && targets.length === headings.length
       && targets.every((heading, index) => heading === headings[index]
-        && storyNodes[index]?.parentNode === heading)) return;
+        && storyNodes[index]?.parentNode?.parentNode === heading)) return;
   cancelAnimationFrame(storyFrame);
+  const previous = storyNodes[0]?.data ?? '';
   story = next;
   headings = targets;
   storyNodes = headings.map(heading => {
     heading.setAttribute('aria-label', next);
-    const text = document.createTextNode(reducedMotion.matches ? next : '');
-    heading.replaceChildren(text);
+    const typed = document.createElement('span');
+    typed.className = 'home-story';
+    typed.setAttribute('aria-hidden', 'true');
+    const text = document.createTextNode(reducedMotion.matches ? next : previous);
+    typed.append(text);
+    heading.replaceChildren(typed);
     return text;
   });
   if (reducedMotion.matches) return;
+
+  let prefix = 0;
+  while (prefix < previous.length && previous[prefix] === next[prefix]) prefix++;
+  const eraseTime = (previous.length - prefix) * 11;
   const started = performance.now();
   function type(time) {
-    const count = Math.min(next.length, Math.floor((time - started) / 32) + 1);
-    for (const text of storyNodes) text.data = next.slice(0, count);
-    if (count < next.length) storyFrame = requestAnimationFrame(type);
+    const elapsed = Math.max(0, time - started);
+    const count = Math.min(next.length, prefix + Math.floor(Math.max(0, elapsed - eraseTime) / 30));
+    const text = elapsed < eraseTime
+      ? previous.slice(0, previous.length - Math.floor(elapsed / 11)) : next.slice(0, count);
+    for (const node of storyNodes) node.data = text;
+    if (count < next.length || elapsed < eraseTime) storyFrame = requestAnimationFrame(type);
   }
   storyFrame = requestAnimationFrame(type);
 }
+
+const revealObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    entry.target.dataset.homeReveal = 'visible';
+    revealObserver.unobserve(entry.target);
+  }
+}, { threshold: 0.05 });
+
+function configureReveals() {
+  const sections = document.querySelectorAll('#skills, #experience, .home-about');
+  for (const section of sections) {
+    for (const element of section.children) {
+      if (element.dataset.homeReveal) continue;
+      element.dataset.homeReveal = 'pending';
+      revealObserver.observe(element);
+    }
+  }
+}
+
 
 function configure() {
   const column = document.querySelector('main[data-framer-name="Main"]');
@@ -79,9 +111,16 @@ function configure() {
     if (!name) continue;
     link.classList.add('project-gallery__card');
     link.setAttribute('aria-label', name);
+    const image = link.querySelector('figure img');
+    if (image?.width && image?.height && !link.style.getPropertyValue('--project-ratio')) {
+      const width = Number(image.getAttribute('width'));
+      const height = Number(image.getAttribute('height'));
+      if (width && height) link.style.setProperty('--project-ratio', `${width} / ${height}`);
+    }
   }
   column.querySelector('[data-framer-name="Skills Section"]')?.setAttribute('id', 'skills');
   column.querySelector('[data-framer-name="Experience Section"]')?.setAttribute('id', 'experience');
+  configureReveals();
   for (const link of document.querySelectorAll('[name="Tab 1"] > a, .portfolio-footer__nav a')) {
     const original = link.getAttribute('href');
     const path = link.pathname.replace(/\/$/, '') || '/';
@@ -107,18 +146,28 @@ function update() {
   let closest;
   let nearest = Infinity;
   const cards = [...document.querySelectorAll('.project-gallery__card')];
+  const gallery = document.querySelector('.project-gallery');
+  const fullWidth = gallery?.clientWidth ?? 0;
+  const start = gallery?.getBoundingClientRect().top ?? 0;
+  let cursor = start;
   for (const [index, card] of cards.entries()) {
     const bounds = card.getBoundingClientRect();
-    const offset = bounds.top + bounds.height / 2 - center;
+    const width = Number(card.querySelector('figure img')?.getAttribute('width')) || 16;
+    const height = Number(card.querySelector('figure img')?.getAttribute('height')) || 9;
+    const baseHeight = fullWidth * height / width;
+    const nominalHeight = baseHeight * 0.91;
+    const offset = cursor + nominalHeight / 2 - center;
     const distance = index === 0
-      ? Math.max(0, -offset) * Math.min(1, scrollY / 120) : Math.abs(offset);
-    const focus = Math.max(0, 1 - distance / (bounds.height * 0.85));
+      ? Math.max(0, -offset) * Math.min(1, scrollY / 120)
+      : index === cards.length - 1 ? Math.max(0, offset) : Math.abs(offset);
+    const focus = Math.max(0, 1 - distance / (baseHeight * 0.85));
     const scale = reducedMotion.matches ? 1 : 0.86 + 0.14 * focus;
     card.style.setProperty('--project-scale', scale);
-    const imageBottom = bounds.bottom - (1 - scale) * bounds.height / 2;
-    const extra = Math.max(0, imageBottom - innerHeight + 20);
-    card.style.setProperty('--title-inset', `${Math.min(bounds.height / 3, extra) / scale}px`);
-    if (distance < nearest) { nearest = distance; closest = card; }
+    const extra = Math.max(0, bounds.top + baseHeight * scale - innerHeight + 20);
+    card.style.setProperty('--title-inset', `${Math.min(baseHeight / 3, extra)}px`);
+    const fromCenter = Math.abs(bounds.top + bounds.height / 2 - center);
+    if (fromCenter < nearest) { nearest = fromCenter; closest = card; }
+    cursor += nominalHeight;
   }
   for (const card of cards) {
     card.toggleAttribute('data-centered', card === closest);
