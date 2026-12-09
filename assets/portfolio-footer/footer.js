@@ -28,6 +28,7 @@ let edgeWidth = 0;
 let edgeHeight = 0;
 let settledEdge = 0;
 let curtainLine = 0;
+let upperCurtainLine = 0;
 let scale = 1;
 let lastPaint = -Infinity;
 let idleTimer = 0;
@@ -59,6 +60,44 @@ function waveAt(x, y, pulses) {
   return Math.max(-1, Math.min(1, displacement));
 }
 
+// Same 4 × 4 ordered dither and square dot sizes as the black cat artwork.
+const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const ditherPatterns = new WeakMap();
+
+function ditherCell(target, x, y, size, onDark, coverage) {
+  const level = Math.min(16, Math.max(0, Math.round(coverage)));
+  if (!level) return;
+  let patterns = ditherPatterns.get(target);
+  if (!patterns) {
+    patterns = [];
+    ditherPatterns.set(target, patterns);
+  }
+  if (!patterns[level]) {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 16;
+    const dots = tile.getContext('2d');
+    dots.fillStyle = ink;
+    bayer.forEach((threshold, index) => {
+      if (threshold < level) {
+        dots.fillRect((index % 4) * 4, Math.floor(index / 4) * 4,
+          threshold < 11 ? 3 : 2, threshold < 9 ? 3 : 2);
+      }
+    });
+    patterns[level] = target.createPattern(tile, 'repeat');
+  }
+  target.save();
+  // On the dark side the micro-pixels are openings, so the artwork can show through.
+  if (onDark) target.globalCompositeOperation = 'destination-out';
+  target.fillStyle = patterns[level];
+  target.fillRect(x, y, size, size);
+  target.restore();
+}
+
+function upperEdge(progress, cell) {
+  return document.documentElement.hasAttribute('data-home-loop')
+    ? mix(settledEdge, -cell * 14, progress) : settledEdge;
+}
+
 function lowerEdge(progress, cell) {
   if (document.documentElement.hasAttribute('data-home-loop')) {
     return mix(edgeHeight * 0.97, edgeHeight * 0.71, progress);
@@ -88,9 +127,7 @@ function drawEdge(progress, time, idleStep, target = context) {
       + 1.25 * Math.cos(col * 0.30 + (1 - progress) * 1.6);
     const broken = (seed(Math.floor(col / 3), 4) - 0.5) * 4.3;
     const noise = ripple + broken;
-    const upper = document.documentElement.hasAttribute('data-home-loop')
-      ? mix(settledEdge, -cell * 14, progress) : settledEdge;
-    const upperRow = Math.round(upper / cell + noise);
+    const upperRow = Math.round(upperEdge(progress, cell) / cell + noise);
     const lowerRow = Math.round(lowerEdge(rise, cell) / cell + noise);
     const centerX = x + cell / 2;
     const distanceX = Math.abs(centerX - brush.x);
@@ -125,13 +162,14 @@ function drawEdge(progress, time, idleStep, target = context) {
           if (phase < 4) flicker = 0.07;
           else if (phase >= 24 && phase < 28) flicker = -0.07;
         }
-        if (row >= -3 && row <= 2 && chance < pixelThreshold + wave * 0.21 + flicker) {
-          if (onDark) context.clearRect(x, y, cell, cell);
-          else {
-            context.fillStyle = ink;
-            context.fillRect(x, y, cell, cell);
-          }
+        const block = row >= -3 && row <= 2 && chance < pixelThreshold + wave * 0.21 + flicker;
+        if (block) {
+          ditherCell(context, x, y, cell, onDark, 13 + 6 * glow + 3 * wave);
           continue;
+        }
+        if (Math.abs(row + 0.5) <= 2.5 || (glow > 0.16 && Math.abs(row) < 6)) {
+          const coverage = Math.max(0, 6 - Math.abs(row + 0.5) * 2.1) + glow * 7 + wave * 3;
+          ditherCell(context, x, y, cell, onDark, coverage);
         }
 
         const density = 0.36 * Math.exp(-Math.abs(row) / 3.6);
@@ -219,6 +257,7 @@ function update(time) {
   const progress = reduceMotion.matches ? 1 : clamp((looping ? -top : innerHeight - top) / travel);
   const cell = mobile.matches ? 8 : tablet.matches ? 10 : 12;
   curtainLine = lowerEdge(progress, cell);
+  upperCurtainLine = upperEdge(progress, cell);
   const linksBottom = footer.querySelector('.portfolio-footer__links').getBoundingClientRect().bottom;
   footer.toggleAttribute('data-links-covered', !looping && !reduceMotion.matches && bounds.top + curtainLine - 36 < linksBottom);
   waves = visible && !reduceMotion.matches ? waves.filter(wave => time - wave.time < waveDuration) : [];
@@ -301,7 +340,7 @@ footer.addEventListener('pointermove', event => {
   if (event.pointerType === 'touch' || reduceMotion.matches) return;
   const bounds = edge.getBoundingClientRect();
   const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
-  if (Math.min(Math.abs(y - settledEdge), Math.abs(y - curtainLine)) > 130) {
+  if (Math.min(Math.abs(y - upperCurtainLine), Math.abs(y - curtainLine)) > 130) {
     if (pointer) clearPointer();
     return;
   }
