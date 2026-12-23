@@ -102,6 +102,7 @@
 }
 
 .portfolio-footer__cat {
+  display: none;
   position: absolute;
   width: var(--cat-width);
   height: auto;
