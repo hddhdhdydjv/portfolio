@@ -1,3 +1,7 @@
+:root {
+  --footer-content-inset: 64px;
+}
+
 #main footer.framer-hniUj,
 #main div:has(> footer.framer-hniUj) {
   display: none !important;
@@ -15,8 +19,7 @@
   --before-edge: 96px;
   --after-edge: 80px;
   --footer-height: 768px;
-  --content-top: 304px;
-  --content-inset: 64px;
+  --content-top: 272px;
   --cat-top: 384px;
   --cat-right: 7.2%;
   --cat-width: 338px;
@@ -47,7 +50,7 @@
 }
 
 .portfolio-footer__inner {
-  padding: calc(var(--content-top) - var(--edge-height) + var(--after-edge)) var(--content-inset) 32px;
+  padding: calc(var(--content-top) - var(--edge-height) + var(--after-edge)) var(--footer-content-inset) 112px;
 }
 
 .portfolio-footer__links,
@@ -111,13 +114,14 @@
 }
 
 @media (max-width: 1199px) {
+  :root { --footer-content-inset: 40px; }
+
   .portfolio-footer {
     --edge-height: 240px;
     --before-edge: 80px;
     --after-edge: 64px;
-    --footer-height: 595px;
-    --content-top: 296px;
-    --content-inset: 40px;
+    --footer-height: 619px;
+    --content-top: 264px;
     --cat-top: 261px;
     --cat-right: 4.2%;
     --cat-width: 298px;
@@ -127,6 +131,8 @@
 }
 
 @media (max-width: 809px) {
+  :root { --footer-content-inset: calc(24px + env(safe-area-inset-left, 0px)); }
+
   #main { overflow-x: clip; }
 
   .portfolio-footer {
@@ -134,8 +140,7 @@
     --before-edge: 56px;
     --after-edge: 48px;
     --footer-height: 694px;
-    --content-top: 240px;
-    --content-inset: 24px;
+    --content-top: 216px;
     --cat-top: 415px;
     --cat-right: 10px;
     --cat-width: min(65vw, 254px);
@@ -169,7 +174,9 @@
 .portfolio-contact-links {
   position: fixed;
   z-index: 20;
-  inset: auto auto 48px 48px;
+  --contact-hit-size: 36px;
+  /* Align the visible outline, 2.25px into the SVG, with the footer text. */
+  inset: auto auto 48px calc(var(--footer-content-inset) - (var(--contact-hit-size) - 24px) / 2 - 2.25px);
   display: flex;
   gap: 8px;
   color: #fff;
@@ -178,8 +185,8 @@
 
 .portfolio-contact-links a {
   display: grid;
-  width: 36px;
-  height: 36px;
+  width: var(--contact-hit-size);
+  height: var(--contact-hit-size);
   place-items: center;
   color: inherit;
 }
@@ -206,13 +213,8 @@
   }
 
   .portfolio-contact-links {
+    --contact-hit-size: 44px;
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-    left: calc(16px + env(safe-area-inset-left, 0px));
     gap: 0;
-  }
-
-  .portfolio-contact-links a {
-    width: 44px;
-    height: 44px;
   }
 }
