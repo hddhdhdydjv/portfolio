@@ -283,4 +283,4 @@ new ResizeObserver(refresh).observe(main);
 new MutationObserver(refresh).observe(main, { childList: true });
 refresh();
 
-installCatEffects(footer, main);
+installCatEffects(main);

@@ -45,69 +45,6 @@ function makeCanvas(className) {
   return canvas;
 }
 
-function animateBlackCat(art) {
-  if (!art || reduceMotion.matches || !('IntersectionObserver' in window)) return;
-  const canvas = makeCanvas('portfolio-footer__cat portfolio-footer__cat-reveal');
-  const columns = 52, rows = 62;
-  let cells, frame, start;
-  let observer;
-  const latest = art.getBoundingClientRect();
-  if (latest.top < innerHeight && latest.bottom > 0) return;
-  art.after(canvas);
-  art.dataset.revealPending = '';
-
-  function finish() {
-    cancelAnimationFrame(frame);
-    observer.disconnect();
-    delete art.dataset.revealPending;
-    canvas.remove();
-    reduceMotion.removeEventListener('change', finish);
-  }
-
-  function draw(time) {
-    start ??= time;
-    const progress = clamp((time - start) / 740);
-    const { width, height } = art.getBoundingClientRect();
-    const ctx = surface(canvas, width, height);
-    const w = width / columns, h = height / rows;
-    ctx.font = `${Math.max(6, h * 1.04)}px ${font}`;
-    const sourceW = art.naturalWidth / columns, sourceH = art.naturalHeight / rows;
-    for (const { col, row, color, alpha, noise } of cells) {
-      const local = clamp((progress - (row / rows) * 0.40 - noise * 0.17) / 0.42);
-      if (!local) continue;
-      const x = col * w, y = row * h;
-      const imageAmount = clamp((local - 0.35) / 0.65);
-      if (imageAmount < 1) {
-        ctx.fillStyle = color;
-        ctx.globalAlpha = Math.min(1, alpha * 1.75) * (1 - imageAmount) * clamp(local * 5);
-        const index = (col + row * 7 + Math.floor(local * 9)) % alphabet.length;
-        ctx.fillText(alphabet[index], x + w / 2, y + h / 2 + (1 - local) * 3);
-      }
-      if (imageAmount) {
-        ctx.globalAlpha = imageAmount;
-        ctx.drawImage(art, col * sourceW, row * sourceH, sourceW, sourceH, x, y, w, h);
-      }
-    }
-    if (progress === 1) finish();
-    else frame = requestAnimationFrame(draw);
-  }
-
-  observer = new IntersectionObserver(async ([entry]) => {
-    if (!entry.isIntersecting) return;
-    observer.disconnect();
-    try {
-      await art.decode();
-      if (!canvas.isConnected) return;
-      cells = sample(art, columns, rows);
-      frame = requestAnimationFrame(draw);
-    } catch {
-      finish();
-    }
-  });
-  observer.observe(art);
-  reduceMotion.addEventListener('change', finish);
-}
-
 const sidebarSource = new Image();
 let sidebarCells;
 const columns = 32, rows = 26;
@@ -192,8 +129,7 @@ function attachSidebarCat(host) {
   }
 }
 
-export function installCatEffects(footer, main) {
-  animateBlackCat(footer.querySelector('.portfolio-footer__cat'));
+export function installCatEffects(main) {
   const selector = 'section.framer-WcLDf .framer-2h5yns-container > div';
   sidebarSource.src = new URL('./cat-sidebar-source.png', import.meta.url).href;
   sidebarSource.decode().then(() => {
