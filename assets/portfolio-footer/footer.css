@@ -150,7 +150,7 @@
 }
 
 .portfolio-footer__cat[data-reveal-pending] { opacity: 0; }
-.portfolio-footer__cat-reveal { height: auto; aspect-ratio: 356 / 616; }
+.portfolio-footer__cat-reveal { height: auto; aspect-ratio: 360 / 400; }
 
 .portfolio-sidebar-cat-effect {
   position: absolute;
